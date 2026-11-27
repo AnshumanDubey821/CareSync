@@ -76,6 +76,7 @@ public class DevDataSeeder implements CommandLineRunner {
                 log.info("Synchronized and distributed {} existing doctors across all {} nationwide hospital hubs.",
                         existingDoctors.size(), LOCATIONS.length);
             }
+            ensureDoctorWeeklyAvailabilities(existingDoctors);
         }
 
         if (userCount >= 500 && patientCount >= 400 && doctorCount >= 42) {
@@ -368,13 +369,107 @@ public class DevDataSeeder implements CommandLineRunner {
         return patientRepository.saveAll(patients);
     }
 
+    private void ensureDoctorWeeklyAvailabilities(List<Doctor> doctors) {
+        List<DoctorAvailability> newAvailabilities = new ArrayList<>();
+        DayOfWeek[] weekdays = {
+                DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY
+        };
+
+        for (Doctor doctor : doctors) {
+            List<DoctorAvailability> existing = doctorAvailabilityRepository.findByDoctorIdAndActiveTrue(doctor.getId());
+            boolean hasRecurring = existing.stream().anyMatch(a -> a.getAvailableDate() == null && a.getDayOfWeek() != null);
+
+            if (!hasRecurring) {
+                int slotDuration = (doctor.getId() % 3 == 0) ? 15 : (doctor.getId() % 3 == 1) ? 30 : 45;
+
+                for (DayOfWeek day : weekdays) {
+                    newAvailabilities.add(DoctorAvailability.builder()
+                            .doctor(doctor)
+                            .availableDate(null)
+                            .dayOfWeek(day)
+                            .startTime(LocalTime.of(9, 0))
+                            .endTime(LocalTime.of(13, 0))
+                            .slotDurationMinutes(slotDuration)
+                            .active(true)
+                            .build());
+
+                    newAvailabilities.add(DoctorAvailability.builder()
+                            .doctor(doctor)
+                            .availableDate(null)
+                            .dayOfWeek(day)
+                            .startTime(LocalTime.of(14, 0))
+                            .endTime(LocalTime.of(17, 0))
+                            .slotDurationMinutes(slotDuration)
+                            .active(true)
+                            .build());
+                }
+
+                // Sunday clinic hours
+                newAvailabilities.add(DoctorAvailability.builder()
+                        .doctor(doctor)
+                        .availableDate(null)
+                        .dayOfWeek(DayOfWeek.SUNDAY)
+                        .startTime(LocalTime.of(10, 0))
+                        .endTime(LocalTime.of(14, 0))
+                        .slotDurationMinutes(slotDuration)
+                        .active(true)
+                        .build());
+            }
+        }
+
+        if (!newAvailabilities.isEmpty()) {
+            doctorAvailabilityRepository.saveAll(newAvailabilities);
+            log.info("Synchronized and seeded recurring weekly availability blocks across {} doctors.", doctors.size());
+        }
+    }
+
     private List<DoctorAvailability> createDoctorAvailabilities(List<Doctor> doctors) {
         List<DoctorAvailability> availabilities = new ArrayList<>();
         LocalDate today = LocalDate.now();
 
+        DayOfWeek[] weekdays = {
+                DayOfWeek.MONDAY, DayOfWeek.TUESDAY, DayOfWeek.WEDNESDAY,
+                DayOfWeek.THURSDAY, DayOfWeek.FRIDAY, DayOfWeek.SATURDAY
+        };
+
         for (Doctor doctor : doctors) {
             int slotDuration = (doctor.getId() % 3 == 0) ? 15 : (doctor.getId() % 3 == 1) ? 30 : 45;
 
+            // 1. Seed permanent weekly recurring availability
+            for (DayOfWeek day : weekdays) {
+                availabilities.add(DoctorAvailability.builder()
+                        .doctor(doctor)
+                        .availableDate(null)
+                        .dayOfWeek(day)
+                        .startTime(LocalTime.of(9, 0))
+                        .endTime(LocalTime.of(13, 0))
+                        .slotDurationMinutes(slotDuration)
+                        .active(true)
+                        .build());
+
+                availabilities.add(DoctorAvailability.builder()
+                        .doctor(doctor)
+                        .availableDate(null)
+                        .dayOfWeek(day)
+                        .startTime(LocalTime.of(14, 0))
+                        .endTime(LocalTime.of(17, 0))
+                        .slotDurationMinutes(slotDuration)
+                        .active(true)
+                        .build());
+            }
+
+            availabilities.add(DoctorAvailability.builder()
+                    .doctor(doctor)
+                    .availableDate(null)
+                    .dayOfWeek(DayOfWeek.SUNDAY)
+                    .startTime(LocalTime.of(10, 0))
+                    .endTime(LocalTime.of(14, 0))
+                    .slotDurationMinutes(slotDuration)
+                    .active(true)
+                    .build());
+
+            // 2. Rolling date blocks for past & upcoming appointments
             for (int dayOffset = -15; dayOffset <= 14; dayOffset++) {
                 LocalDate date = today.plusDays(dayOffset);
                 DayOfWeek dayOfWeek = date.getDayOfWeek();

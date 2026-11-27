@@ -224,6 +224,76 @@ class SlotGeneratorIntegrationTests {
     }
 
     @Test
+    @DisplayName("Should generate slots from recurring weekday availability (availableDate is null)")
+    void testRecurringDayOfWeekSlotGeneration() throws Exception {
+        LocalDate targetDate = LocalDate.now().plusDays(2);
+        java.time.DayOfWeek dayOfWeek = targetDate.getDayOfWeek();
+
+        AvailabilityRequest req = AvailabilityRequest.builder()
+                .dayOfWeek(dayOfWeek)
+                .startTime(LocalTime.of(9, 0))
+                .endTime(LocalTime.of(12, 0))
+                .slotDurationMinutes(30)
+                .build();
+
+        mockMvc.perform(post("/api/availability")
+                        .header("Authorization", "Bearer " + doctorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(req)))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/doctors/" + doctorEntity.getId() + "/available-slots")
+                        .param("date", targetDate.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(6)))
+                .andExpect(jsonPath("$[0].startTime").value("09:00:00"))
+                .andExpect(jsonPath("$[5].startTime").value("11:30:00"));
+    }
+
+    @Test
+    @DisplayName("Should allow specific date availability to take precedence over recurring weekday schedule")
+    void testSpecificDateOverridesRecurringAvailability() throws Exception {
+        LocalDate targetDate = LocalDate.now().plusDays(3);
+        java.time.DayOfWeek dayOfWeek = targetDate.getDayOfWeek();
+
+        // 1. Add recurring schedule: 09:00 -> 12:00 (6 slots)
+        AvailabilityRequest recurringReq = AvailabilityRequest.builder()
+                .dayOfWeek(dayOfWeek)
+                .startTime(LocalTime.of(9, 0))
+                .endTime(LocalTime.of(12, 0))
+                .slotDurationMinutes(30)
+                .build();
+
+        mockMvc.perform(post("/api/availability")
+                        .header("Authorization", "Bearer " + doctorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(recurringReq)))
+                .andExpect(status().isCreated());
+
+        // 2. Add specific date override: 14:00 -> 16:00 (4 slots)
+        AvailabilityRequest specificReq = AvailabilityRequest.builder()
+                .availableDate(targetDate)
+                .startTime(LocalTime.of(14, 0))
+                .endTime(LocalTime.of(16, 0))
+                .slotDurationMinutes(30)
+                .build();
+
+        mockMvc.perform(post("/api/availability")
+                        .header("Authorization", "Bearer " + doctorToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(specificReq)))
+                .andExpect(status().isCreated());
+
+        // Should return 4 slots from the specific date override starting at 14:00
+        mockMvc.perform(get("/api/doctors/" + doctorEntity.getId() + "/available-slots")
+                        .param("date", targetDate.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(4)))
+                .andExpect(jsonPath("$[0].startTime").value("14:00:00"))
+                .andExpect(jsonPath("$[3].startTime").value("15:30:00"));
+    }
+
+    @Test
     @DisplayName("Should reject requests for past dates with 400 Bad Request")
     void testPastDateRejection() throws Exception {
         LocalDate pastDate = LocalDate.now().minusDays(1);

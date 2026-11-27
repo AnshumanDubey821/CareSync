@@ -61,7 +61,17 @@ public class DoctorAvailabilityService {
         }
         List<DoctorAvailability> list;
         if (date != null) {
-            list = availabilityRepository.findByDoctorIdAndAvailableDateAndActiveTrue(doctorId, date);
+            List<DoctorAvailability> all = availabilityRepository.findByDoctorIdAndActiveTrue(doctorId);
+            List<DoctorAvailability> specific = all.stream()
+                    .filter(a -> a.getAvailableDate() != null && a.getAvailableDate().equals(date))
+                    .collect(Collectors.toList());
+            if (!specific.isEmpty()) {
+                list = specific;
+            } else {
+                list = all.stream()
+                        .filter(a -> a.getAvailableDate() == null && a.getDayOfWeek() != null && a.getDayOfWeek() == date.getDayOfWeek())
+                        .collect(Collectors.toList());
+            }
         } else {
             list = availabilityRepository.findByDoctorIdAndActiveTrue(doctorId);
         }
