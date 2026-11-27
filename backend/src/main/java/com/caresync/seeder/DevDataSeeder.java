@@ -15,7 +15,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.*;
 
@@ -62,6 +61,10 @@ public class DevDataSeeder implements CommandLineRunner {
             boolean updated = false;
             for (int i = 0; i < existingDoctors.size(); i++) {
                 Doctor d = existingDoctors.get(i);
+                if (d.getProfileImageUrl() == null || d.getProfileImageUrl().isBlank()) {
+                    d.setProfileImageUrl(demoPortrait(i + 1));
+                    updated = true;
+                }
                 String expected = LOCATIONS[i % LOCATIONS.length];
                 if (!expected.equalsIgnoreCase(d.getLocation())) {
                     d.setLocation(expected);
@@ -270,11 +273,17 @@ public class DevDataSeeder implements CommandLineRunner {
                     .bio("Dedicated " + spec + " specialist with " + exp + " years of clinical experience in leading Indian hospitals providing compassionate, evidence-based care.")
                     .location(loc)
                     .consultationFee(fee)
+                    .profileImageUrl(demoPortrait(i))
                     .build();
 
             doctors.add(doctor);
         }
         return doctorRepository.saveAll(doctors);
+    }
+
+    /** Demo portraits shipped in frontend/public/images (doc-1.jpg ... doc-16.jpg). Dev/demo data only. */
+    private static String demoPortrait(int index) {
+        return "/images/doc-" + (((index - 1) % 16) + 1) + ".jpg";
     }
 
     private List<Patient> createPatients(String password) {

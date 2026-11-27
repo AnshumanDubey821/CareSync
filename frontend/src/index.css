@@ -5,44 +5,139 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 {
+    @apply tracking-tight text-slate-900;
   }
   body {
-    @apply bg-white text-slate-800 font-sans antialiased min-h-screen selection:bg-blue-100 selection:text-blue-900;
+    @apply bg-slate-50 text-slate-800 font-sans antialiased min-h-screen selection:bg-primary-100 selection:text-primary-900;
+    background-image: radial-gradient(circle at 85% 12%, rgba(13, 148, 136, 0.07) 0%, transparent 42%),
+                      radial-gradient(circle at 10% 35%, rgba(6, 182, 212, 0.05) 0%, transparent 38%),
+                      url('/images/hospital-backdrop.svg');
+    background-attachment: fixed;
+    background-size: cover;
+    background-position: center;
+  }
+  :focus-visible {
+    @apply outline-none ring-2 ring-primary-600 ring-offset-2 ring-offset-white;
+  }
+  ::placeholder {
+    @apply text-slate-400;
   }
 }
 
 @layer components {
+  /* Clinical data: licence numbers, fees, IST slots, ratings, facility IDs. */
+  .num {
+    @apply font-mono tabular-nums;
+  }
+
+  /* Professional Color Grading & Atmospheric Layers */
+  .bg-hospital-canvas {
+    background-color: #f8fafc;
+    background-image: radial-gradient(circle at 85% 15%, rgba(13, 148, 136, 0.09) 0%, transparent 45%),
+                      radial-gradient(circle at 15% 45%, rgba(6, 182, 212, 0.06) 0%, transparent 35%),
+                      url('/images/hospital-backdrop.svg');
+    background-attachment: fixed;
+    background-size: cover;
+    background-position: center;
+  }
+
+  .bg-hospital-dark {
+    background-color: #090e17;
+    background-image: radial-gradient(circle at 80% 20%, rgba(13, 148, 136, 0.22) 0%, transparent 50%),
+                      radial-gradient(circle at 15% 75%, rgba(6, 182, 212, 0.15) 0%, transparent 40%),
+                      url('/images/hospital-dark-backdrop.svg');
+    background-size: cover;
+    background-position: center;
+  }
+
+  .color-grade-pro {
+    filter: contrast(1.025) saturate(0.98);
+  }
+
+  .hero-vignette {
+    background: radial-gradient(ellipse 90% 80% at 50% 20%, transparent 40%, rgba(15, 23, 42, 0.04) 100%);
+  }
+
+  /* Frosted Glass Surfaces */
+  .surface-glass {
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(226, 232, 240, 0.85);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px -2px rgba(13, 148, 136, 0.03);
+  }
+
+  .surface-glass-dark {
+    background: rgba(15, 23, 42, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(51, 65, 85, 0.6);
+    box-shadow: 0 4px 20px -4px rgba(0, 0, 0, 0.35);
+  }
+
+  /* Status pills. Hairline border, no weight shouting. */
+  .badge-scheduled,
+  .badge-confirmed,
+  .badge-completed,
+  .badge-cancelled {
+    @apply inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border;
+  }
   .badge-scheduled {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200;
+    @apply bg-sky-50 text-sky-700 border-sky-200;
   }
   .badge-confirmed {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200;
+    @apply bg-primary-50 text-primary-700 border-primary-200;
   }
   .badge-completed {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-100 text-slate-700 border border-slate-200;
+    @apply bg-slate-100 text-slate-700 border-slate-200;
   }
   .badge-cancelled {
-    @apply inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200;
+    @apply bg-rose-50 text-rose-700 border-rose-200;
   }
 
+  /* Surfaces */
+  .surface {
+    @apply bg-white/90 backdrop-blur-sm border border-slate-200/90 rounded-lg shadow-xs;
+  }
   .stat-card {
-    @apply bg-white p-6 rounded-3xl border border-slate-100 shadow-card transition-all duration-300 hover:shadow-card-hover hover:border-blue-100;
+    @apply bg-white/90 backdrop-blur-sm p-5 rounded-lg border border-slate-200/90 shadow-xs transition-all duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-0.5;
+  }
+  .service-card {
+    @apply bg-white/90 backdrop-blur-sm p-6 rounded-lg border border-slate-200/90 shadow-xs transition-all duration-200 hover:border-primary-300 hover:shadow-card hover:-translate-y-0.5;
   }
 
-  .service-card {
-    background-color: rgba(244, 248, 252, 0.75);
-    @apply p-7 rounded-3xl border border-blue-50 transition-all duration-300 hover:bg-white hover:shadow-card-hover hover:border-blue-200;
+  /* Loading skeleton + empty state */
+  .skeleton {
+    @apply animate-pulse bg-slate-200 rounded-md;
+  }
+  .empty-state {
+    @apply flex flex-col items-center justify-center text-center gap-2 px-6 py-10 bg-white/90 backdrop-blur-sm border border-dashed border-slate-300 rounded-lg text-sm text-slate-500;
   }
 
   .btn-doctorate-primary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-bold text-sm shadow-md shadow-primary-600/25 transition-all duration-200 hover:shadow-blue-glow;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-primary-600 hover:bg-primary-700 text-white font-semibold text-sm shadow-xs transition-colors duration-150 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
   .btn-doctorate-secondary {
-    @apply inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-white hover:bg-slate-50 text-slate-800 font-bold text-sm border border-slate-200 transition-all duration-200 hover:border-primary-600 hover:text-primary-600;
+    @apply inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-md bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm border border-slate-200 transition-colors duration-150 hover:border-slate-300 disabled:opacity-60 disabled:cursor-not-allowed;
   }
 
-  .section-eyebrow {
-    @apply inline-flex items-center gap-1.5 text-xs font-bold tracking-widest text-primary-600 uppercase mb-2;
+  /* Subtle Clinical Scrollbar */
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 9999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(13, 148, 136, 0.5);
   }
 }

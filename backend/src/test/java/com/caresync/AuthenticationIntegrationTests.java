@@ -2,7 +2,6 @@ package com.caresync;
 
 import com.caresync.dto.LoginRequest;
 import com.caresync.dto.RegisterRequest;
-import com.caresync.model.entity.User;
 import com.caresync.model.enums.Role;
 import com.caresync.repository.AppointmentRepository;
 import com.caresync.repository.DoctorAvailabilityRepository;
@@ -10,7 +9,6 @@ import com.caresync.repository.DoctorRepository;
 import com.caresync.repository.PatientRepository;
 import com.caresync.repository.PrescriptionRepository;
 import com.caresync.repository.UserRepository;
-import com.caresync.security.JwtService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -60,9 +57,6 @@ class AuthenticationIntegrationTests {
 
     @Autowired
     private PrescriptionRepository prescriptionRepository;
-
-    @Autowired
-    private JwtService jwtService;
 
     @BeforeEach
     void setUp() {

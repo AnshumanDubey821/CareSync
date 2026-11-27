@@ -5,7 +5,7 @@ import { CURATED_MEDICAL_FACILITIES, getCuratedPlaces } from '../constants/medic
 
 export const DoctorSearchContext = createContext(null);
 
-const CACHE_KEY = 'caresync_doctor_search_state_v1';
+const CACHE_KEY = 'caresync_doctor_search_state_v2';
 const CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes expiration strategy
 
 /**
@@ -33,6 +33,9 @@ const loadInitialState = () => {
   };
 
   try {
+    // Purge legacy cache keys
+    sessionStorage.removeItem('caresync_doctor_search_state_v1');
+
     const raw = sessionStorage.getItem(CACHE_KEY);
     if (!raw) return defaultState;
 
@@ -49,14 +52,19 @@ const loadInitialState = () => {
       return defaultState;
     }
 
+    // Ensure cached doctors have valid photos, otherwise refresh from server
+    const cachedDoctors = Array.isArray(parsed.doctors) ? parsed.doctors : [];
+    const hasValidDoctorData =
+      cachedDoctors.length > 0 && cachedDoctors.some((d) => d && Boolean(d.profileImageUrl));
+
     // Validate and sanitize data types
     return {
       activeTab: parsed.activeTab === 'places' ? 'places' : 'doctors',
       name: typeof parsed.name === 'string' ? parsed.name : '',
       specialization: typeof parsed.specialization === 'string' ? parsed.specialization : '',
       location: typeof parsed.location === 'string' ? parsed.location : '',
-      doctors: Array.isArray(parsed.doctors) ? parsed.doctors : [],
-      hasDoctorsFetched: Boolean(parsed.hasDoctorsFetched),
+      doctors: hasValidDoctorData ? cachedDoctors : [],
+      hasDoctorsFetched: hasValidDoctorData ? Boolean(parsed.hasDoctorsFetched) : false,
       placesQuery: typeof parsed.placesQuery === 'string' ? parsed.placesQuery : 'Hospital',
       placesCity: typeof parsed.placesCity === 'string' ? parsed.placesCity : '',
       placesType: typeof parsed.placesType === 'string' ? parsed.placesType : 'hospital',

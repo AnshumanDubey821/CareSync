@@ -78,8 +78,7 @@ const PatientAppointmentsPage = () => {
 
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <span className="section-eyebrow">Consultation History</span>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-navy-900 tracking-tight mt-0.5">
+          <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-tight mt-0.5">
             My Doctor Appointments
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -97,7 +96,7 @@ const PatientAppointmentsPage = () => {
                 className={`px-3.5 py-1.5 rounded-full transition-all ${
                   filter === tab
                     ? 'bg-primary-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-navy-900'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {tab}
@@ -118,9 +117,9 @@ const PatientAppointmentsPage = () => {
       {isLoading ? (
         <div className="py-12 text-center text-slate-500 text-xs sm:text-sm animate-pulse">Loading appointments...</div>
       ) : filteredAppointments.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-3xl bg-white space-y-3">
+        <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-lg bg-white space-y-3">
           <Calendar className="w-12 h-12 text-slate-300 mx-auto" />
-          <h3 className="text-base font-bold text-navy-900">No Appointments Found</h3>
+          <h3 className="text-base font-bold text-slate-900">No Appointments Found</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             You do not have any appointments matching the "{filter}" filter.
           </p>
@@ -138,7 +137,7 @@ const PatientAppointmentsPage = () => {
           {filteredAppointments.map((app) => (
             <div
               key={app.id}
-              className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-card hover:shadow-card-hover hover:border-primary-200 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5"
+              className="bg-white/95 backdrop-blur-sm rounded-xl border border-slate-200/90 p-6 shadow-xs hover:shadow-card hover:border-primary-300 transition-all flex flex-col md:flex-row md:items-center justify-between gap-5"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center gap-3">
@@ -147,7 +146,7 @@ const PatientAppointmentsPage = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-lg font-extrabold text-navy-900">{app.doctorName}</h3>
+                  <h3 className="text-lg font-semibold text-slate-900">{app.doctorName}</h3>
                   <p className="text-xs font-bold text-primary-600">{app.specialization}</p>
                 </div>
 
@@ -195,12 +194,12 @@ const PatientAppointmentsPage = () => {
       {/* Cancellation Confirmation Dialog */}
       {cancellingAppId && (
         <div className="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-sm w-full p-6 text-center space-y-4 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-2xl flex items-center justify-center mx-auto border border-rose-200">
+          <div className="bg-white rounded-lg max-w-sm w-full p-6 text-center space-y-4 shadow-sm border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-12 h-12 bg-rose-50 text-rose-600 rounded-lg flex items-center justify-center mx-auto border border-rose-200">
               <AlertCircle className="w-7 h-7" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-navy-900">Cancel Appointment?</h3>
+              <h3 className="text-lg font-bold text-slate-900">Cancel Appointment?</h3>
               <p className="text-xs text-slate-500 mt-1 leading-relaxed">
                 Are you sure you want to cancel booking Ref #{cancellingAppId}? The time slot will immediately be released for other patients.
               </p>
@@ -215,7 +214,7 @@ const PatientAppointmentsPage = () => {
               </button>
               <button
                 onClick={() => handleCancelAppointment(cancellingAppId)}
-                className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-md"
+                className="px-5 py-2.5 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow-sm"
               >
                 Yes, Cancel
               </button>

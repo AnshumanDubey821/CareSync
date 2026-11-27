@@ -20,11 +20,8 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.time.YearMonth;
-import java.util.Collections;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -216,5 +213,52 @@ public class GooglePlacesUsageGuardTests {
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("successfully reset")));
 
         assertEquals(0, usageGuardService.getUsageSummary().getRequestCount());
+    }
+
+    @Test
+    @DisplayName("Granular SKU tracking increments individual SKU counters and reflects in breakdown")
+    void testUsageGuard_skuBreakdownTracking() {
+        usageGuardService.checkAndIncrementUsage("search");
+        usageGuardService.checkAndIncrementUsage("details");
+        usageGuardService.checkAndIncrementUsage("photo");
+
+        GooglePlacesUsageDto summary = usageGuardService.getUsageSummary();
+        assertNotNull(summary.getSkuBreakdown());
+        assertTrue(summary.getSkuBreakdown().containsKey("text_search_pro"));
+        assertTrue(summary.getSkuBreakdown().containsKey("details_essentials"));
+        assertTrue(summary.getSkuBreakdown().containsKey("places_photo"));
+        assertEquals(1, summary.getSkuBreakdown().get("text_search_pro").getCount());
+        assertEquals(1, summary.getSkuBreakdown().get("details_essentials").getCount());
+        assertEquals(1, summary.getSkuBreakdown().get("places_photo").getCount());
+
+        // Validate top-level direct SKU counters on GooglePlacesUsageDto
+        assertEquals(1, summary.getTextSearchCount());
+        assertEquals(1, summary.getDetailsCount());
+        assertEquals(1, summary.getPhotoCount());
+        assertEquals(0, summary.getNearbySearchCount());
+        assertNotNull(summary.getCreatedAt());
+        assertNotNull(summary.getUpdatedAt());
+        assertFalse(summary.isHardLimitReached());
+        assertFalse(summary.isWarning());
+        assertTrue(summary.getUsagePercentage() >= 0.0);
+
+        // Verify default builder ensures non-null skuBreakdown map
+        GooglePlacesUsageDto emptyDto = GooglePlacesUsageDto.builder().build();
+        assertNotNull(emptyDto.getSkuBreakdown(), "Default builder must initialize empty skuBreakdown map");
+    }
+
+    @Test
+    @DisplayName("SKU-specific hard limit blocks further requests for that specific SKU")
+    void testUsageGuard_skuSpecificHardLimit() {
+        properties.getMonthlyGuard().getTextSearchPro().setHardLimit(2);
+
+        usageGuardService.checkAndIncrementUsage("search");
+        usageGuardService.checkAndIncrementUsage("search");
+
+        GooglePlacesMonthlyLimitExceededException ex = assertThrows(
+                GooglePlacesMonthlyLimitExceededException.class,
+                () -> usageGuardService.checkAndIncrementUsage("search")
+        );
+        assertTrue(ex.getMessage().contains("Text Search Pro"));
     }
 }

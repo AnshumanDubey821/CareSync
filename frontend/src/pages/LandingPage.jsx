@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { doctorService } from '../services/doctorService';
+import ClinicalImage from '../components/ClinicalImage';
+import { CURATED_MEDICAL_FACILITIES, SPECIALIZATIONS_LIST } from '../constants/medicalFacilities';
 import {
   Activity,
   Search,
@@ -26,6 +28,25 @@ import {
   Check
 } from 'lucide-react';
 
+const formatIstTime = () =>
+  new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Kolkata',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(new Date());
+
+// One partner facility per city, in curated order, for the network showcase.
+const PARTNER_FACILITIES = (() => {
+  const seen = new Set();
+  return CURATED_MEDICAL_FACILITIES.filter((f) => {
+    if (seen.has(f.city)) return false;
+    seen.add(f.city);
+    return true;
+  }).slice(0, 8);
+})();
+const NETWORK_CITY_COUNT = new Set(CURATED_MEDICAL_FACILITIES.map((f) => f.city)).size;
+
 const LandingPage = () => {
   const navigate = useNavigate();
   const [searchTerm, setSearchTerm] = useState('');
@@ -33,6 +54,7 @@ const LandingPage = () => {
   const [selectedCity, setSelectedCity] = useState('');
   const [doctors, setDoctors] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
+  const [istTime, setIstTime] = useState(formatIstTime);
 
   const topCities = [
     'Bengaluru',
@@ -94,18 +116,13 @@ const LandingPage = () => {
     },
   ];
 
-  // Curated doctor portrait images to map to doctors
-  const doctorImages = [
-    '/images/doc-1.jpg',
-    '/images/doc-2.jpg',
-    '/images/doc-3.jpg',
-    '/images/doc-4.jpg',
-    '/images/doc-5.jpg',
-    '/images/doc-6.jpg',
-  ];
-
   useEffect(() => {
     fetchFeaturedDoctors();
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => setIstTime(formatIstTime()), 15000);
+    return () => clearInterval(timer);
   }, []);
 
   const fetchFeaturedDoctors = async () => {
@@ -139,225 +156,210 @@ const LandingPage = () => {
 
   return (
     <div className="space-y-20 pb-20 overflow-hidden">
-      {/* 1. HERO SECTION — Inspired by Doctorate Reference */}
-      <section className="relative bg-gradient-to-b from-ice-100/90 via-ice-50/50 to-white pt-10 pb-24 px-4 sm:px-6 lg:px-8 border-b border-slate-100">
-        <div className="max-w-7xl mx-auto">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            {/* Left Content */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="section-eyebrow justify-center lg:justify-start">
-                <span className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-100/80 text-primary-700 text-xs font-extrabold uppercase tracking-widest border border-blue-200">
-                  <Activity className="w-3.5 h-3.5 text-primary-600 animate-pulse" />
-                  <span>Serving the Community with Care</span>
-                </span>
-              </div>
+      {/* 1. HERO: architectural split, text left, photograph right */}
+      <section className="relative border-b border-slate-200/90 bg-white/70 backdrop-blur-md overflow-hidden">
+        {/* Background Medical Canvas & Atmospheric Light Rays */}
+        <div className="absolute inset-0 bg-hospital-canvas opacity-60 pointer-events-none" />
+        <div className="absolute -top-24 right-1/4 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-20 left-10 w-80 h-80 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-navy-900 tracking-tight leading-[1.12]">
-                On a Pursuit of <br className="hidden sm:inline" />
-                <span className="text-primary-600">Better Medicine</span> & Care
-              </h1>
+        <div className="max-w-7xl mx-auto grid grid-cols-1 lg:grid-cols-12 relative z-10">
+          {/* Left: message + quick search */}
+          <div className="lg:col-span-7 px-4 sm:px-6 lg:px-8 py-14 lg:py-20 space-y-6">
+            <h1 className="text-4xl sm:text-5xl font-semibold text-slate-900 tracking-tight leading-[1.1] text-balance">
+              Book verified specialists across India's leading hospitals
+            </h1>
 
-              <p className="text-base sm:text-lg text-slate-600 max-w-xl mx-auto lg:mx-0 leading-relaxed font-normal">
-                CareSync connects you with India's top certified specialist doctors across Apollo, Fortis, Max, and Manipal hospitals. Book verified appointments in real-time with automated 24-hour reminders.
-              </p>
+            <p className="text-base sm:text-lg text-slate-600 max-w-xl leading-relaxed">
+              Real-time slots with Apollo, Fortis, Max and Manipal doctors, double-booking protection, and automated 24-hour reminders.
+            </p>
 
-              {/* Action Buttons */}
-              <div className="flex flex-wrap items-center justify-center lg:justify-start gap-4 pt-1">
-                <Link
-                  to="/patient/doctors"
-                  className="btn-doctorate-primary text-sm uppercase tracking-wider"
-                >
-                  <Calendar className="w-4 h-4" />
-                  <span>Book an Appointment</span>
-                </Link>
-                <Link
-                  to="/patient/doctors"
-                  className="btn-doctorate-secondary text-sm uppercase tracking-wider"
-                >
-                  <Search className="w-4 h-4 text-primary-600" />
-                  <span>Find a Doctor</span>
-                </Link>
-              </div>
-
-              {/* Quick Search Bar */}
-              <div className="pt-2">
-                <form
-                  onSubmit={handleSearch}
-                  className="bg-white p-3 rounded-2xl shadow-xl shadow-blue-900/5 border border-slate-200 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:gap-2.5 max-w-2xl mx-auto lg:mx-0"
-                >
-                  <div className="flex-1 flex items-center gap-2.5 px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
-                    <Search className="w-4 h-4 text-slate-400 shrink-0" />
-                    <input
-                      type="text"
-                      placeholder="Doctor name, hospital or area..."
-                      value={searchTerm}
-                      onChange={(e) => setSearchTerm(e.target.value)}
-                      className="w-full bg-transparent border-none text-xs sm:text-sm text-slate-900 focus:outline-none placeholder-slate-400 font-medium"
-                    />
-                  </div>
-
-                  <div className="sm:w-48 px-3.5 py-2.5 bg-slate-50 rounded-xl border border-slate-200/80">
-                    <select
-                      value={specialization}
-                      onChange={(e) => setSpecialization(e.target.value)}
-                      className="w-full bg-transparent border-none text-xs sm:text-sm text-slate-700 focus:outline-none font-medium"
-                    >
-                      <option value="">All Specializations</option>
-                      <option value="General Medicine">General Medicine</option>
-                      <option value="Cardiology">Cardiology</option>
-                      <option value="Dermatology">Dermatology</option>
-                      <option value="Pediatrics">Pediatrics</option>
-                      <option value="Orthopedics">Orthopedics</option>
-                      <option value="Neurology">Neurology</option>
-                      <option value="ENT">ENT</option>
-                      <option value="Gynecology">Gynecology</option>
-                    </select>
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full sm:w-auto px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs uppercase tracking-wider rounded-xl shadow-md transition-all flex items-center justify-center gap-1.5"
-                  >
-                    <span>Search</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                </form>
-
-                {/* City quick filter pills */}
-                <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-3 text-xs">
-                  <span className="font-bold text-slate-400 flex items-center gap-1">
-                    <MapPin className="w-3.5 h-3.5 text-primary-600" /> Cities:
-                  </span>
-                  {topCities.map((city) => (
-                    <button
-                      key={city}
-                      type="button"
-                      onClick={() => handleCityClick(city)}
-                      className={`text-[11px] font-bold px-3 py-1 rounded-full border transition-all ${
-                        selectedCity === city
-                          ? 'bg-primary-600 text-white border-primary-600 shadow-2xs'
-                          : 'bg-white text-slate-600 border-slate-200 hover:border-primary-300 hover:text-primary-600'
-                      }`}
-                    >
-                      {city}
-                    </button>
-                  ))}
-                </div>
-              </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <Link to="/patient/doctors" className="btn-doctorate-primary">
+                <Calendar className="w-4 h-4" />
+                <span>Book an appointment</span>
+              </Link>
+              <Link to="/patient/doctors" className="btn-doctorate-secondary">
+                <Search className="w-4 h-4 text-primary-600" />
+                <span>Find a doctor</span>
+              </Link>
             </div>
 
-            {/* Right Doctor Hero Image */}
-            <div className="lg:col-span-5 relative flex justify-center">
-              <div className="relative w-full max-w-md">
-                {/* Background soft circular glow */}
-                <div className="absolute inset-0 bg-blue-200/40 rounded-3xl blur-2xl transform -rotate-3 scale-95"></div>
-
-                {/* Main Hero Doctor Card */}
-                <div className="relative bg-white rounded-3xl p-3 shadow-2xl border border-slate-200/80 overflow-hidden">
-                  <img
-                    src="/images/hero-doctor.jpg"
-                    alt="Healthcare specialist doctor"
-                    className="w-full h-[400px] object-cover rounded-2xl"
-                    loading="eager"
+            <div className="pt-2 max-w-2xl">
+              <form
+                onSubmit={handleSearch}
+                className="bg-white p-2.5 rounded-lg shadow-xs border border-slate-200/90 space-y-2 sm:space-y-0 sm:flex sm:items-center sm:gap-2"
+              >
+                <div className="flex-1 flex items-center gap-2.5 px-3 py-2 bg-slate-50 rounded-md border border-slate-200/80">
+                  <Search className="w-4 h-4 text-slate-400 shrink-0" />
+                  <input
+                    type="text"
+                    aria-label="Doctor name, hospital or area"
+                    placeholder="Doctor name, hospital or area"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full bg-transparent border-none text-sm text-slate-900 focus:outline-none placeholder-slate-400"
                   />
-
-                  {/* Overlaid Badge */}
-                  <div className="absolute bottom-6 left-6 right-6 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-slate-200 shadow-xl flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold border border-emerald-200">
-                        <UserCheck className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <h4 className="font-extrabold text-navy-900 text-xs sm:text-sm">50+ Specialist Doctors</h4>
-                        <p className="text-[11px] text-slate-500 font-medium">NMC Certified & Hospital Verified</p>
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full text-[10px] font-extrabold bg-blue-50 text-primary-700 border border-blue-200">
-                      Active Slots
-                    </span>
-                  </div>
                 </div>
+
+                <div className="sm:w-48 px-3 py-2 bg-slate-50 rounded-md border border-slate-200/80">
+                  <select
+                    aria-label="Specialization"
+                    value={specialization}
+                    onChange={(e) => setSpecialization(e.target.value)}
+                    className="w-full bg-transparent border-none text-sm text-slate-700 focus:outline-none"
+                  >
+                    <option value="">All specializations</option>
+                    <option value="General Medicine">General Medicine</option>
+                    <option value="Cardiology">Cardiology</option>
+                    <option value="Dermatology">Dermatology</option>
+                    <option value="Pediatrics">Pediatrics</option>
+                    <option value="Orthopedics">Orthopedics</option>
+                    <option value="Neurology">Neurology</option>
+                    <option value="ENT">ENT</option>
+                    <option value="Gynecology">Gynecology</option>
+                  </select>
+                </div>
+
+                <button type="submit" className="btn-doctorate-primary w-full sm:w-auto">
+                  <span>Search</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              </form>
+
+              <div className="flex flex-wrap items-center gap-2 pt-3 text-xs">
+                <span className="font-medium text-slate-500 flex items-center gap-1">
+                  <MapPin className="w-3.5 h-3.5 text-primary-600" /> Cities
+                </span>
+                {topCities.map((city) => (
+                  <button
+                    key={city}
+                    type="button"
+                    onClick={() => handleCityClick(city)}
+                    aria-pressed={selectedCity === city}
+                    className={`text-xs font-medium px-3 py-1 rounded-full border transition-colors ${
+                      selectedCity === city
+                        ? 'bg-primary-600 text-white border-primary-600'
+                        : 'bg-white text-slate-600 border-slate-200 hover:border-primary-300 hover:text-primary-700'
+                    }`}
+                  >
+                    {city}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
 
-          {/* 3 FLOATING OVERLAPPING FEATURE CARDS (Directly inspired by Doctorate reference image) */}
-          <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-6 relative z-10">
-            {/* Card 1 */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between group">
-              <div className="space-y-4">
-                <div className="w-14 h-14 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md shadow-primary-600/30 group-hover:scale-110 transition-transform">
-                  <Stethoscope className="w-6 h-6 stroke-[2.2]" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-extrabold text-navy-900">Our Doctors</h3>
-                  <p className="text-xs text-slate-500 mt-2 leading-relaxed font-normal">
-                    Connect with leading medical specialists across Bengaluru, Mumbai, Delhi NCR, and Hyderabad hospitals.
-                  </p>
-                </div>
-              </div>
-              <div className="pt-5 border-t border-slate-100 mt-4">
-                <Link
-                  to="/patient/doctors"
-                  className="text-xs font-bold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform uppercase tracking-wider"
-                >
-                  <span>+ Find a Doctor</span>
-                </Link>
-              </div>
-            </div>
-
-            {/* Card 2 */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between group">
-              <div className="space-y-4">
-                <div className="w-14 h-14 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md shadow-primary-600/30 group-hover:scale-110 transition-transform">
-                  <ShieldCheck className="w-6 h-6 stroke-[2.2]" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-extrabold text-navy-900">Health Foundation</h3>
-                  <p className="text-xs text-slate-500 mt-2 leading-relaxed font-normal">
-                    Pessimistic slot lock guarantees double-booking prevention with instant digital prescription access.
-                  </p>
-                </div>
-              </div>
-              <div className="pt-5 border-t border-slate-100 mt-4">
-                <a
-                  href="#services-section"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    document.getElementById('services-section')?.scrollIntoView({ behavior: 'smooth' });
-                    window.history.pushState(null, '', '/#services-section');
-                  }}
-                  className="text-xs font-bold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform uppercase tracking-wider"
-                >
-                  <span>+ View All Departments</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Card 3 */}
-            <div className="bg-white p-7 rounded-3xl border border-slate-200/90 shadow-card hover:shadow-card-hover transition-all duration-300 flex flex-col justify-between group">
-              <div className="space-y-4">
-                <div className="w-14 h-14 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md shadow-primary-600/30 group-hover:scale-110 transition-transform">
-                  <Headphones className="w-6 h-6 stroke-[2.2]" />
-                </div>
-                <div>
-                  <h3 className="text-xl font-extrabold text-navy-900">24/7 Services</h3>
-                  <p className="text-xs text-slate-500 mt-2 leading-relaxed font-normal">
-                    Round-the-clock booking support and automated 24-hour appointment email and SMS reminders.
-                  </p>
-                </div>
-              </div>
-              <div className="pt-5 border-t border-slate-100 mt-4">
-                <a
-                  href="tel:1800227379"
-                  className="text-xs font-bold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform uppercase tracking-wider"
-                >
-                  <span>+ 1800-CARE-SYNC</span>
-                </a>
-              </div>
+          {/* Right: full-bleed photograph with telemetry caption */}
+          <div className="lg:col-span-5 relative min-h-[320px] lg:min-h-[560px] bg-slate-200 border-t lg:border-t-0 lg:border-l border-slate-200/90">
+            <ClinicalImage
+              src="/images/hero-doctor.jpg"
+              alt="Specialist doctor in consultation"
+              name="CareSync"
+              className="absolute inset-0"
+              objectPosition="object-top"
+              loading="eager"
+              tileTextClassName="text-5xl"
+            />
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-slate-900/85 px-4 py-2.5 font-mono text-[11px] tabular-nums text-slate-200">
+              <span className="truncate">{PARTNER_FACILITIES[0]?.facilityCode || 'FACILITY_ID'} // IST_SYNC</span>
+              <span className="shrink-0 text-primary-300">{istTime} IST</span>
             </div>
           </div>
         </div>
+      </section>
+
+      {/* Service pillars: one ruled strip, not three cards */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200/90 bg-white border border-slate-200/90 rounded-lg shadow-xs">
+          <div className="p-6 space-y-2">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Stethoscope className="w-4 h-4 text-primary-600" /> Our doctors
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Specialists across Bengaluru, Mumbai, Delhi NCR and Hyderabad hospitals.
+            </p>
+            <Link to="/patient/doctors" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800">
+              Find a doctor <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+          <div className="p-6 space-y-2">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <ShieldCheck className="w-4 h-4 text-primary-600" /> Safe booking
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Slot locking prevents double-booking, with instant digital prescription access.
+            </p>
+            <a
+              href="#services-section"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById('services-section')?.scrollIntoView({ behavior: 'smooth' });
+                window.history.pushState(null, '', '/#services-section');
+              }}
+              className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800"
+            >
+              View departments <ArrowRight className="w-3.5 h-3.5" />
+            </a>
+          </div>
+          <div className="p-6 space-y-2">
+            <h3 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+              <Headphones className="w-4 h-4 text-primary-600" /> Round-the-clock support
+            </h3>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Booking help and automated 24-hour appointment reminders by email and SMS.
+            </p>
+            <a href="tel:1800227379" className="inline-flex items-center gap-1 text-sm font-semibold font-mono tabular-nums text-primary-700 hover:text-primary-800">
+              1800-CARE-SYNC
+            </a>
+          </div>
+        </div>
+      </section>
+
+      {/* Partner hospital network */}
+      <section id="network-section" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">Partner hospital network</h2>
+            <p className="text-sm text-slate-600 mt-1">
+              <span className="font-mono tabular-nums">{CURATED_MEDICAL_FACILITIES.length}</span> facilities across{' '}
+              <span className="font-mono tabular-nums">{NETWORK_CITY_COUNT}</span> cities.
+            </p>
+          </div>
+          <Link to="/patient/doctors" className="inline-flex items-center gap-1 text-sm font-semibold text-primary-700 hover:text-primary-800">
+            Browse all facilities <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
+
+        <ul className="grid grid-cols-1 md:grid-cols-2 bg-white border border-slate-200/90 rounded-lg shadow-xs divide-y md:divide-y-0 divide-slate-200/90 overflow-hidden">
+          {PARTNER_FACILITIES.map((facility, i) => (
+            <li
+              key={facility.id}
+              className={`${i % 2 === 0 ? 'md:border-r' : ''} ${i >= 2 ? 'md:border-t' : ''} border-slate-200/90`}
+            >
+              <Link
+                to={`/patient/doctors?location=${encodeURIComponent(facility.city)}`}
+                className="flex items-center gap-3 px-4 py-3 hover:bg-slate-50 transition-colors"
+              >
+                <ClinicalImage
+                  src={facility.exteriorImageUrl}
+                  alt=""
+                  name={facility.displayName}
+                  className="w-10 h-10 rounded-md shrink-0"
+                  objectPosition="object-center"
+                  tileTextClassName="text-sm"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-slate-900" title={facility.displayName}>
+                    {facility.displayName}
+                  </span>
+                  <span className="block text-xs text-slate-500">{facility.city}</span>
+                </span>
+                <span className="shrink-0 font-mono tabular-nums text-xs text-slate-500">{facility.facilityCode}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* 2. ABOUT CARESYNC / CENTRAL HOSPITAL SECTION (Mirroring Reference Image Middle Section) */}
@@ -366,12 +368,11 @@ const LandingPage = () => {
           {/* Left: Full Standing Doctor holding Clipboard */}
           <div className="lg:col-span-5 flex justify-center">
             <div className="relative w-full max-w-sm">
-              <div className="absolute inset-0 bg-blue-100/60 rounded-3xl -rotate-2 transform scale-95"></div>
-              <div className="relative bg-white rounded-3xl p-3 shadow-xl border border-slate-200 overflow-hidden">
+              <div className="relative bg-white rounded-lg p-3 shadow-sm border border-slate-200 overflow-hidden">
                 <img
                   src="/images/about-doctor.jpg"
                   alt="Senior Physician in Lab Coat"
-                  className="w-full h-[460px] object-cover rounded-2xl"
+                  className="w-full h-[460px] object-cover rounded-lg"
                   loading="lazy"
                 />
               </div>
@@ -380,15 +381,8 @@ const LandingPage = () => {
 
           {/* Right: Hospital Info + Dark Navy 4-point Box */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="section-eyebrow">
-              <span className="flex items-center gap-1 text-primary-600 font-bold text-xs uppercase tracking-widest">
-                ~ ABOUT CARESYNC ~
-              </span>
-            </div>
-
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight leading-snug">
-              Welcome To CareSync <br />
-              Healthcare Network
+            <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight leading-snug">
+              A healthcare network built around your schedule
             </h2>
 
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed font-normal">
@@ -396,41 +390,44 @@ const LandingPage = () => {
             </p>
 
             {/* Deep Navy Box (Exactly as in Reference) */}
-            <div className="bg-navy-900 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-6">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="bg-hospital-dark text-white rounded-xl p-6 sm:p-8 space-y-6 border border-slate-800 shadow-sm relative overflow-hidden">
+              <div className="absolute -right-10 -bottom-10 w-64 h-64 opacity-15 pointer-events-none">
+                <img src="/images/hospital-dark-backdrop.svg" alt="" className="w-full h-full object-cover" />
+              </div>
+              <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary-600/30 text-primary-400 flex items-center justify-center shrink-0 border border-primary-500/30">
+                  <div className="w-7 h-7 rounded-md bg-primary-600/30 text-primary-300 flex items-center justify-center shrink-0 border border-primary-500/30">
                     <Check className="w-4 h-4 text-primary-400" />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100">20+ Years Clinical Expertise</span>
+                  <span className="text-sm font-medium text-slate-100">20+ Years Clinical Expertise</span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary-600/30 text-primary-400 flex items-center justify-center shrink-0 border border-primary-500/30">
+                  <div className="w-7 h-7 rounded-md bg-primary-600/30 text-primary-300 flex items-center justify-center shrink-0 border border-primary-500/30">
                     <Check className="w-4 h-4 text-primary-400" />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100">Multi-Specialty Network</span>
+                  <span className="text-sm font-medium text-slate-100">Multi-Specialty Network</span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary-600/30 text-primary-400 flex items-center justify-center shrink-0 border border-primary-500/30">
+                  <div className="w-7 h-7 rounded-md bg-primary-600/30 text-primary-300 flex items-center justify-center shrink-0 border border-primary-500/30">
                     <Check className="w-4 h-4 text-primary-400" />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100">24-Hour Automated Reminders</span>
+                  <span className="text-sm font-medium text-slate-100">24-Hour Automated Reminders</span>
                 </div>
 
                 <div className="flex items-center gap-3">
-                  <div className="w-8 h-8 rounded-full bg-primary-600/30 text-primary-400 flex items-center justify-center shrink-0 border border-primary-500/30">
+                  <div className="w-7 h-7 rounded-md bg-primary-600/30 text-primary-300 flex items-center justify-center shrink-0 border border-primary-500/30">
                     <Check className="w-4 h-4 text-primary-400" />
                   </div>
-                  <span className="text-xs sm:text-sm font-bold text-slate-100">NMC Certified Medical Experts</span>
+                  <span className="text-sm font-medium text-slate-100">NMC Certified Medical Experts</span>
                 </div>
               </div>
 
               <div className="pt-2">
                 <Link
                   to="/patient/doctors"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-full bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary-600/40 transition-all"
+                  className="btn-doctorate-primary w-full sm:w-auto"
                 >
                   <span>Book an Appointment</span>
                   <ArrowRight className="w-4 h-4" />
@@ -442,11 +439,15 @@ const LandingPage = () => {
       </section>
 
       {/* 3. EXPLORE OUR SERVICES (DEPARTMENTS GRID — Directly inspired by Reference) */}
-      <section id="services-section" className="scroll-mt-28 sm:scroll-mt-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section id="services-section" className="scroll-mt-28 sm:scroll-mt-32 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
+        <div className="absolute -inset-4 rounded-2xl bg-gradient-to-b from-primary-50/50 via-white/40 to-transparent -z-10 border border-primary-100/50 backdrop-blur-xs" />
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
           <div>
-            <span className="section-eyebrow text-primary-600">~ DEPARTMENTS ~</span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-50 text-primary-700 text-xs font-semibold border border-primary-200/70 mb-2">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Comprehensive Clinical Specialties</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
               Explore Our Services
             </h2>
             <p className="text-sm text-slate-500 mt-1 max-w-xl">
@@ -456,7 +457,7 @@ const LandingPage = () => {
 
           <Link
             to="/patient/doctors"
-            className="btn-doctorate-primary text-xs uppercase tracking-wider shrink-0"
+            className="btn-doctorate-primary shrink-0"
           >
             <span>View All Services</span>
             <ArrowRight className="w-4 h-4" />
@@ -482,16 +483,15 @@ const LandingPage = () => {
                 className="service-card flex flex-col justify-between group cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary-500/40"
               >
                 <div className="space-y-4">
-                  {/* Circular Blue Icon Badge */}
-                  <div className="w-14 h-14 rounded-full bg-primary-600 text-white flex items-center justify-center shadow-md shadow-primary-600/25 group-hover:scale-110 transition-transform">
-                    <Icon className="w-6 h-6 stroke-[2.2]" />
+                  <div className="w-9 h-9 rounded-md bg-primary-50 text-primary-700 border border-primary-100 flex items-center justify-center">
+                    <Icon className="w-4 h-4" />
                   </div>
 
                   <div>
-                    <h3 className="text-lg font-extrabold text-navy-900 group-hover:text-primary-600 transition-colors">
+                    <h3 className="text-lg font-semibold text-slate-900 group-hover:text-primary-600 transition-colors">
                       {item.name}
                     </h3>
-                    <p className="text-xs text-slate-500 mt-2 leading-relaxed">
+                    <p className="text-sm text-slate-600 mt-1.5 leading-relaxed">
                       {item.desc}
                     </p>
                   </div>
@@ -504,9 +504,10 @@ const LandingPage = () => {
                       e.stopPropagation();
                       handleSpecialtyClick(item.specParam);
                     }}
-                    className="text-xs font-bold text-primary-600 hover:text-primary-700 inline-flex items-center gap-1 group-hover:translate-x-1 transition-transform uppercase tracking-wider"
+                    className="text-sm font-semibold text-primary-700 hover:text-primary-800 inline-flex items-center gap-1"
                   >
-                    <span>+ Book Specialist</span>
+                    <span>Book a specialist</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                 </div>
               </div>
@@ -517,31 +518,30 @@ const LandingPage = () => {
 
       {/* 4. TRUST & STATISTICS SECTION (Inspired by Doctorate Reference Right Panel) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-ice-100/60 p-6 sm:p-10 rounded-3xl border border-blue-100">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white/90 backdrop-blur-md p-6 sm:p-10 rounded-xl border border-slate-200/90 shadow-xs relative overflow-hidden">
           {/* Medical Team Photograph and Checklist */}
           <div className="lg:col-span-7 space-y-6">
             <div className="flex items-center gap-4">
               <img
                 src="/images/doctor-team.jpg"
                 alt="CareSync Medical Team"
-                className="w-36 h-36 sm:w-44 sm:h-44 object-cover rounded-2xl shadow-md border border-white"
+                className="w-36 h-36 sm:w-44 sm:h-44 object-cover rounded-lg border border-slate-200 contrast-[1.03] saturate-[0.92]"
               />
               <div className="space-y-2">
-                <span className="text-xs font-bold uppercase tracking-widest text-primary-600">~ VERIFIED NETWORK ~</span>
-                <h3 className="text-xl sm:text-2xl font-extrabold text-navy-900">
-                  India's Trusted Digital Healthcare Network
+                <h3 className="text-xl sm:text-2xl font-semibold text-slate-900">
+                  A connected network of partner hospitals
                 </h3>
-                <p className="text-xs text-slate-600 max-w-md">
+                <p className="text-sm text-slate-600 max-w-md">
                   Delivering seamless clinical consultations across partner hospitals with real-time slot synchronization.
                 </p>
               </div>
             </div>
 
             {/* Checklist */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700 pt-2 font-medium">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-slate-700 pt-2">
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-primary-600 shrink-0" />
-                <span>Over 50+ leading hospital clinics</span>
+                <span>{CURATED_MEDICAL_FACILITIES.length} partner facilities in {NETWORK_CITY_COUNT} cities</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="w-4 h-4 text-primary-600 shrink-0" />
@@ -566,50 +566,32 @@ const LandingPage = () => {
             </div>
           </div>
 
-          {/* Right: Deep Navy Metric Counters (Reference Image Component) */}
-          <div className="lg:col-span-5 bg-navy-900 text-white rounded-3xl p-8 shadow-xl space-y-6 text-center sm:text-left">
-            <div className="grid grid-cols-2 gap-6">
-              <div className="space-y-1">
-                <div className="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center mb-2 mx-auto sm:mx-0">
-                  <Calendar className="w-5 h-5" />
-                </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-white">1,800+</h4>
-                <p className="text-xs font-semibold text-slate-300">Appointments Booked</p>
-              </div>
-
-              <div className="space-y-1">
-                <div className="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center mb-2 mx-auto sm:mx-0">
-                  <UserCheck className="w-5 h-5" />
-                </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-white">50+</h4>
-                <p className="text-xs font-semibold text-slate-300">Certified Specialists</p>
-              </div>
-
-              <div className="space-y-1 border-t border-slate-700/80 pt-4">
-                <div className="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center mb-2 mx-auto sm:mx-0">
-                  <Building2 className="w-5 h-5" />
-                </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-white">14</h4>
-                <p className="text-xs font-semibold text-slate-300">Clinical Departments</p>
-              </div>
-
-              <div className="space-y-1 border-t border-slate-700/80 pt-4">
-                <div className="w-10 h-10 rounded-full bg-primary-600 text-white flex items-center justify-center mb-2 mx-auto sm:mx-0">
-                  <Clock className="w-5 h-5" />
-                </div>
-                <h4 className="text-2xl sm:text-3xl font-black text-white">24h</h4>
-                <p className="text-xs font-semibold text-slate-300">Reminder Alerts</p>
-              </div>
+          {/* Right: network figures, derived from data the app actually holds */}
+          <div className="lg:col-span-5 bg-hospital-dark text-white rounded-xl p-6 space-y-5 border border-slate-800 relative overflow-hidden">
+            <div className="absolute -right-8 -bottom-8 w-56 h-56 opacity-15 pointer-events-none">
+              <img src="/images/hospital-dark-backdrop.svg" alt="" className="w-full h-full object-cover" />
             </div>
-
-            <div className="pt-2">
-              <Link
-                to="/patient/doctors"
-                className="w-full block text-center py-3 rounded-full bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs uppercase tracking-wider shadow-md transition-all"
-              >
-                Schedule Consultation Now
-              </Link>
-            </div>
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-5 relative z-10">
+              <div>
+                <dt className="text-xs text-slate-400">Partner facilities</dt>
+                <dd className="mt-1 font-mono tabular-nums text-3xl font-medium">{CURATED_MEDICAL_FACILITIES.length}</dd>
+              </div>
+              <div>
+                <dt className="text-xs text-slate-400">Cities</dt>
+                <dd className="mt-1 font-mono tabular-nums text-3xl font-medium">{NETWORK_CITY_COUNT}</dd>
+              </div>
+              <div className="border-t border-slate-700 pt-5">
+                <dt className="text-xs text-slate-400">Departments</dt>
+                <dd className="mt-1 font-mono tabular-nums text-3xl font-medium">{SPECIALIZATIONS_LIST.length}</dd>
+              </div>
+              <div className="border-t border-slate-700 pt-5">
+                <dt className="text-xs text-slate-400">Reminder lead time</dt>
+                <dd className="mt-1 font-mono tabular-nums text-3xl font-medium">24h</dd>
+              </div>
+            </dl>
+            <Link to="/patient/doctors" className="btn-doctorate-primary w-full">
+              Schedule a consultation
+            </Link>
           </div>
         </div>
       </section>
@@ -618,8 +600,7 @@ const LandingPage = () => {
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-10 gap-4">
           <div>
-            <span className="section-eyebrow text-primary-600">~ MEDICAL TEAM ~</span>
-            <h2 className="text-3xl sm:text-4xl font-extrabold text-navy-900 tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-semibold text-slate-900 tracking-tight">
               Healthcare Specialists
             </h2>
             <p className="text-sm text-slate-500 mt-1 max-w-xl">
@@ -629,7 +610,7 @@ const LandingPage = () => {
 
           <Link
             to="/patient/doctors"
-            className="btn-doctorate-primary text-xs uppercase tracking-wider shrink-0"
+            className="btn-doctorate-primary shrink-0"
           >
             <span>View All Doctors</span>
             <ArrowRight className="w-4 h-4" />
@@ -639,8 +620,8 @@ const LandingPage = () => {
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="bg-white rounded-3xl p-5 border border-slate-200 animate-pulse space-y-4">
-                <div className="h-48 bg-slate-200 rounded-2xl w-full"></div>
+              <div key={i} className="bg-white rounded-lg p-5 border border-slate-200 animate-pulse space-y-4">
+                <div className="h-48 bg-slate-200 rounded-lg w-full"></div>
                 <div className="h-5 bg-slate-200 rounded-md w-3/4"></div>
                 <div className="h-4 bg-slate-100 rounded-md w-1/2"></div>
               </div>
@@ -649,35 +630,37 @@ const LandingPage = () => {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {doctors.map((doctor, index) => {
-              const photo = doctorImages[index % doctorImages.length];
+              const doctorName = doctor.fullName || doctor.user?.fullName || 'Doctor';
 
               return (
                 <div
                   key={doctor.id}
-                  className="bg-white rounded-3xl border border-slate-200 shadow-card hover:shadow-card-hover transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+                  className="bg-white rounded-lg border border-slate-200 shadow-card hover:shadow-sm transition-all duration-300 overflow-hidden flex flex-col justify-between group"
                 >
                   <div>
                     {/* Doctor Portrait Image Container */}
                     <div className="relative h-56 bg-ice-100 overflow-hidden">
-                      <img
-                        src={photo}
-                        alt={doctor.user?.fullName || 'Specialist Doctor'}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
+                      <ClinicalImage
+                        src={doctor.profileImageUrl}
+                        fallbackSrc={doctor.id ? `/images/doc-${((doctor.id - 1) % 16) + 1}.jpg` : `/images/doc-${(index % 16) + 1}.jpg`}
+                        alt={`Portrait of ${doctorName}`}
+                        name={doctorName}
+                        className="absolute inset-0"
+                        tileTextClassName="text-4xl"
                       />
 
                       {/* Floating quick action buttons like in Doctorate reference */}
                       <div className="absolute bottom-3 right-3 flex items-center gap-1.5">
                         <Link
                           to={`/patient/doctors/${doctor.id}`}
-                          className="w-8 h-8 rounded-full bg-white text-primary-600 flex items-center justify-center shadow-md hover:bg-primary-600 hover:text-white transition-colors"
+                          className="w-8 h-8 rounded-full bg-white text-primary-600 flex items-center justify-center shadow-sm hover:bg-primary-600 hover:text-white transition-colors"
                           title="View Profile & Slots"
                         >
                           <Calendar className="w-4 h-4" />
                         </Link>
                         <a
                           href="tel:1800227379"
-                          className="w-8 h-8 rounded-full bg-white text-primary-600 flex items-center justify-center shadow-md hover:bg-primary-600 hover:text-white transition-colors"
+                          className="w-8 h-8 rounded-full bg-white text-primary-600 flex items-center justify-center shadow-sm hover:bg-primary-600 hover:text-white transition-colors"
                           title="Call Clinic"
                         >
                           <PhoneCall className="w-4 h-4" />
@@ -694,8 +677,8 @@ const LandingPage = () => {
 
                     {/* Doctor Details */}
                     <div className="p-5 space-y-2">
-                      <h3 className="font-extrabold text-navy-900 text-base group-hover:text-primary-600 transition-colors">
-                        {doctor.user?.fullName || 'Doctor'}
+                      <h3 className="font-semibold text-slate-900 text-base group-hover:text-primary-600 transition-colors">
+                        {doctorName}
                       </h3>
                       <p className="text-xs font-semibold text-primary-600">{doctor.qualifications}</p>
 
@@ -710,14 +693,14 @@ const LandingPage = () => {
                   <div className="p-5 pt-0 border-t border-slate-100 flex items-center justify-between mt-3">
                     <div>
                       <span className="text-[10px] font-semibold text-slate-400 uppercase">Consultation Fee</span>
-                      <p className="text-base font-black text-navy-900">
+                      <p className="text-base font-mono tabular-nums font-semibold text-slate-900">
                         ₹{doctor.consultationFee ? Number(doctor.consultationFee).toLocaleString('en-IN') : '600'}
                       </p>
                     </div>
 
                     <Link
                       to={`/patient/doctors/${doctor.id}`}
-                      className="px-4 py-2 rounded-full bg-ice-200 text-primary-700 hover:bg-primary-600 hover:text-white font-bold text-xs uppercase tracking-wider transition-all"
+                      className="px-4 py-2 rounded-md bg-primary-50 text-primary-700 border border-primary-100 hover:bg-primary-600 hover:text-white font-semibold text-xs transition-colors"
                     >
                       Book Slot
                     </Link>
@@ -731,30 +714,30 @@ const LandingPage = () => {
 
       {/* 6. CALLOUT BANNER (Inspired by Doctorate Reference Bottom Section) */}
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-navy-900 rounded-3xl p-8 sm:p-12 text-white shadow-2xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-xl">
-            <span className="text-xs font-bold uppercase tracking-widest text-primary-400">
-              ~ QUICK APPOINTMENT RESERVATIONS ~
-            </span>
-            <h3 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-              Online and In-Clinic Consultations with Certified Doctors
+        <div className="bg-hospital-dark rounded-xl p-8 sm:p-10 text-white relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6 border border-slate-800 shadow-sm">
+          <div className="absolute -right-10 -bottom-10 w-80 h-80 opacity-15 pointer-events-none">
+            <img src="/images/hospital-dark-backdrop.svg" alt="" className="w-full h-full object-cover" />
+          </div>
+          <div className="space-y-2 max-w-xl relative z-10">
+            <h3 className="text-2xl sm:text-3xl font-semibold text-white tracking-tight">
+              Need help choosing a specialist or rescheduling?
             </h3>
             <p className="text-xs sm:text-sm text-slate-300 font-normal">
-              Need assistance selecting the right specialist or rescheduling a booking? Contact our helpline.
+              Our helpline can book, move or cancel an appointment for you.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 shrink-0">
             <a
               href="tel:1800227379"
-              className="px-6 py-3.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs uppercase tracking-wider border border-white/20 flex items-center gap-2 transition-all"
+              className="px-5 py-2.5 rounded-md bg-white/10 hover:bg-white/15 text-white font-semibold text-sm border border-white/20 flex items-center gap-2 transition-colors"
             >
               <PhoneCall className="w-4 h-4 text-primary-400" />
-              <span>Call: 1800-CARE-SYNC</span>
+              <span className="font-mono tabular-nums">1800-CARE-SYNC</span>
             </a>
             <Link
               to="/patient/doctors"
-              className="px-6 py-3.5 rounded-full bg-primary-600 hover:bg-primary-500 text-white font-bold text-xs uppercase tracking-wider shadow-lg shadow-primary-600/40 transition-all"
+              className="btn-doctorate-primary"
             >
               Book an Appointment
             </Link>
@@ -769,10 +752,10 @@ const LandingPage = () => {
             {/* Col 1: Brand */}
             <div className="space-y-4">
               <Link to="/" className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-primary-600 text-white flex items-center justify-center font-bold">
+                <div className="w-9 h-9 rounded-lg bg-primary-600 text-white flex items-center justify-center font-bold">
                   <Activity className="w-5 h-5" />
                 </div>
-                <span className="font-extrabold text-xl text-navy-900 tracking-tight">
+                <span className="font-semibold text-xl text-slate-900 tracking-tight">
                   Care<span className="text-primary-600">Sync</span>
                 </span>
               </Link>
@@ -783,7 +766,7 @@ const LandingPage = () => {
 
             {/* Col 2: Navigation Links */}
             <div className="space-y-3">
-              <h4 className="font-extrabold text-navy-900 text-xs uppercase tracking-wider">Quick Links</h4>
+              <h4 className="font-semibold text-slate-900 text-sm">Quick Links</h4>
               <ul className="space-y-2">
                 <li>
                   <Link
@@ -830,7 +813,7 @@ const LandingPage = () => {
 
             {/* Col 3: Specializations */}
             <div className="space-y-3">
-              <h4 className="font-extrabold text-navy-900 text-xs uppercase tracking-wider">Departments</h4>
+              <h4 className="font-semibold text-slate-900 text-sm">Departments</h4>
               <ul className="space-y-2">
                 <li><Link to="/patient/doctors?specialization=General+Medicine" className="hover:text-primary-600">General Medicine</Link></li>
                 <li><Link to="/patient/doctors?specialization=Cardiology" className="hover:text-primary-600">Cardiology</Link></li>
@@ -841,18 +824,22 @@ const LandingPage = () => {
 
             {/* Col 4: Support & Legal */}
             <div className="space-y-3">
-              <h4 className="font-extrabold text-navy-900 text-xs uppercase tracking-wider">24/7 Helpline</h4>
+              <h4 className="font-semibold text-slate-900 text-sm">24/7 Helpline</h4>
               <p className="text-xs text-slate-600">Toll-free emergency booking assistance across India:</p>
-              <p className="text-sm font-extrabold text-primary-600">1800-CARE-SYNC (1800-227-379)</p>
+              <p className="font-mono tabular-nums text-sm font-medium text-primary-700">1800-CARE-SYNC</p>
               <p className="text-[11px] text-slate-400">Apollo / Fortis / Max / Manipal Partner Network</p>
             </div>
           </div>
 
           <div className="pt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-400">
             <p>© {new Date().getFullYear()} CareSync Healthcare Technologies. All rights reserved.</p>
+            <p className="flex items-center gap-4">
+              <Link to="/privacy" className="hover:text-primary-600">Privacy Policy</Link>
+              <Link to="/terms" className="hover:text-primary-600">Terms of Service</Link>
+            </p>
             <p className="flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              Pessimistic Concurrency Protected • IDOR Secured
+              Slot locking prevents double-booking
             </p>
           </div>
         </div>

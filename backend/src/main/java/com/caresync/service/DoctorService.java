@@ -154,6 +154,10 @@ public class DoctorService {
         doctor.setBio(request.getBio());
         doctor.setLocation(request.getLocation());
         doctor.setConsultationFee(request.getConsultationFee());
+        if (request.getProfileImageUrl() != null) {
+            String imageUrl = request.getProfileImageUrl().trim();
+            doctor.setProfileImageUrl(imageUrl.isEmpty() ? null : imageUrl);
+        }
 
         Doctor updated = doctorRepository.save(doctor);
         return mapToDoctorResponse(updated);
@@ -338,6 +342,7 @@ public class DoctorService {
                 .bio(doctor.getBio())
                 .location(doctor.getLocation())
                 .consultationFee(doctor.getConsultationFee())
+                .profileImageUrl(doctor.getProfileImageUrl())
                 .hospitalName(coord != null ? coord.name() : null)
                 .latitude(coord != null ? coord.lat() : null)
                 .longitude(coord != null ? coord.lng() : null)

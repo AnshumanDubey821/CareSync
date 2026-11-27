@@ -15,15 +15,17 @@ import {
   CheckCircle2,
   Users
 } from 'lucide-react';
-import { CITY_COORDINATES } from '../constants/medicalFacilities';
+import { CITY_COORDINATES, findFacilityMeta } from '../constants/medicalFacilities';
+import { placeService } from '../services/placeService';
+import ClinicalImage from './ClinicalImage';
 
 /**
  * Custom SVG Marker Icon Generator for Google Maps & Leaflet
  */
 const createMarkerSvgString = (isSelected = false, isDoctorPractice = false) => {
-  // Emerald for verified doctor practice locations, Royal Blue for general discovery, Crimson for selected
-  const pinColor = isSelected ? '#e11d48' : isDoctorPractice ? '#059669' : '#1e60f2';
-  const strokeColor = isSelected ? '#881337' : isDoctorPractice ? '#064e3b' : '#0d213f';
+  // Emerald for verified doctor practice locations, teal for general discovery, rose for selected
+  const pinColor = isSelected ? '#e11d48' : isDoctorPractice ? '#059669' : '#0d9488';
+  const strokeColor = isSelected ? '#881337' : isDoctorPractice ? '#064e3b' : '#0f172a';
   const scale = isSelected ? 1.25 : 1.0;
 
   return `
@@ -66,7 +68,7 @@ const MAP_STYLES = [
   {
     featureType: 'poi.medical',
     elementType: 'labels.text.fill',
-    stylers: [{ color: '#1e60f2' }]
+    stylers: [{ color: '#0d9488' }]
   },
   {
     featureType: 'water',
@@ -102,11 +104,11 @@ export class MapErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-card text-center space-y-3">
-          <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
+        <div className="bg-white rounded-lg border border-slate-200 p-6 shadow-card text-center space-y-3">
+          <div className="w-12 h-12 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center mx-auto border border-amber-200">
             <AlertTriangle className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-bold text-navy-900">Healthcare Map View Temporarily Unavailable</h3>
+          <h3 className="text-sm font-bold text-slate-900">Healthcare Map View Temporarily Unavailable</h3>
           <p className="text-xs text-slate-500 max-w-md mx-auto">
             The interactive map canvas encountered a browser initialization issue. You can still browse and select doctors and verified clinics normally below.
           </p>
@@ -135,6 +137,7 @@ const GooglePlacesMap = ({
   const mapContainerRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const markersMapRef = useRef(new Map()); // placeId -> marker instance
+  const markersEngineRef = useRef(null); // engine that created current markers ('google' | 'leaflet')
   const infoWindowRef = useRef(null);
   const isMountedRef = useRef(true);
   const isProgrammaticMoveRef = useRef(false);
@@ -166,7 +169,18 @@ const GooglePlacesMap = ({
           setApiNotActivated(true);
           setActiveEngine('leaflet');
         }
-      } else if (msg.includes('RefererNotAllowedMapError') || msg.includes('InvalidKeyMapError')) {
+      } else if (
+        msg.includes('RefererNotAllowedMapError') ||
+        msg.includes('InvalidKeyMapError') ||
+        msg.includes('BillingNotEnabledMapError') ||
+        msg.includes('DeletedKeyMapError') ||
+        msg.includes('ExpiredKeyMapError') ||
+        msg.includes('OverQuotaMapError') ||
+        msg.includes('ProjectDeniedMapError') ||
+        msg.includes('MissingKeyMapError') ||
+        msg.includes('Google Maps JavaScript API error') ||
+        msg.includes('Google Maps JavaScript API warning')
+      ) {
         if (isMountedRef.current) {
           setAuthError(true);
           setActiveEngine('leaflet');
@@ -251,7 +265,13 @@ const GooglePlacesMap = ({
             setActiveEngine((prev) => (prev === 'detecting' ? 'google' : prev));
           }
         }, 50);
-        setTimeout(() => clearInterval(checkTimer), 3000);
+        setTimeout(() => {
+          clearInterval(checkTimer);
+          if (isMountedRef.current && !window.google?.maps?.Map) {
+            console.warn('Google Maps SDK timed out; falling back to Leaflet tiles.');
+            setActiveEngine('leaflet');
+          }
+        }, 3000);
       }
     };
 
@@ -281,23 +301,39 @@ const GooglePlacesMap = ({
       document.head.appendChild(link);
     }
 
-    if (!document.getElementById('leaflet-js')) {
+    const loadLeafletScript = (url, fallbackUrl) => {
       const script = document.createElement('script');
       script.id = 'leaflet-js';
-      script.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+      script.src = url;
       script.async = true;
       script.onload = () => {
         if (isMountedRef.current) setIsLeafletLoaded(true);
       };
       script.onerror = () => {
-        if (isMountedRef.current) setInitError('Could not load map tile engine.');
+        if (fallbackUrl) {
+          script.remove();
+          loadLeafletScript(fallbackUrl, null);
+        } else if (isMountedRef.current) {
+          setInitError('Could not load map tile engine.');
+        }
       };
       document.head.appendChild(script);
+    };
+
+    if (!document.getElementById('leaflet-js')) {
+      loadLeafletScript(
+        'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js'
+      );
     } else {
       const existing = document.getElementById('leaflet-js');
-      existing.addEventListener('load', () => {
-        if (isMountedRef.current) setIsLeafletLoaded(true);
-      });
+      if (window.L) {
+        setIsLeafletLoaded(true);
+      } else {
+        existing.addEventListener('load', () => {
+          if (isMountedRef.current) setIsLeafletLoaded(true);
+        });
+      }
     }
   }, [activeEngine]);
 
@@ -431,10 +467,15 @@ const GooglePlacesMap = ({
     return () => {
       // Clear markers
       markersMapRef.current.forEach((marker) => {
-        if (marker && typeof marker.setMap === 'function') marker.setMap(null);
-        if (marker && typeof marker.remove === 'function') marker.remove();
+        try {
+          if (marker && typeof marker.setMap === 'function') marker.setMap(null);
+          if (marker && typeof marker.remove === 'function') marker.remove();
+        } catch (e) {
+          // ignore
+        }
       });
       markersMapRef.current.clear();
+      markersEngineRef.current = null;
 
       if (mapInstanceRef.current) {
         try {
@@ -449,8 +490,11 @@ const GooglePlacesMap = ({
         mapInstanceRef.current = null;
       }
 
-      if (container && container._leaflet_id) {
-        container._leaflet_id = null;
+      if (container) {
+        if (container._leaflet_id) {
+          container._leaflet_id = null;
+        }
+        container.innerHTML = '';
       }
     };
   }, [activeEngine, isScriptLoaded, isLeafletLoaded, authError, apiNotActivated]);
@@ -538,13 +582,32 @@ const GooglePlacesMap = ({
     if (!mapInstanceRef.current) return;
 
     const currentMarkersMap = markersMapRef.current;
+
+    // Purge markers if active engine transitioned between Google Maps and Leaflet
+    if (markersEngineRef.current !== activeEngine) {
+      currentMarkersMap.forEach((marker) => {
+        try {
+          if (marker && typeof marker.setMap === 'function') marker.setMap(null);
+          if (marker && typeof marker.remove === 'function') marker.remove();
+        } catch (e) {
+          // ignore
+        }
+      });
+      currentMarkersMap.clear();
+      markersEngineRef.current = activeEngine;
+    }
+
     const validPlaceIds = new Set(validPlaces.map((p) => p.id));
 
     // 1. Remove obsolete markers
     currentMarkersMap.forEach((marker, id) => {
       if (!validPlaceIds.has(id)) {
-        if (marker && typeof marker.setMap === 'function') marker.setMap(null);
-        if (marker && typeof marker.remove === 'function') marker.remove();
+        try {
+          if (marker && typeof marker.setMap === 'function') marker.setMap(null);
+          if (marker && typeof marker.remove === 'function') marker.remove();
+        } catch (e) {
+          // ignore
+        }
         currentMarkersMap.delete(id);
       }
     });
@@ -576,11 +639,22 @@ const GooglePlacesMap = ({
           const isDocPractice = !!place.isDoctorPractice;
 
           let existingMarker = currentMarkersMap.get(place.id);
-          if (existingMarker) {
+          if (existingMarker && typeof existingMarker.setZIndex === 'function' && typeof existingMarker.setIcon === 'function') {
             // Update icon and zIndex if selection state changed
             existingMarker.setIcon(createGoogleMarkerIcon(isSelected, isDocPractice));
             existingMarker.setZIndex(isSelected ? 999 : isDocPractice ? 50 : 10);
           } else {
+            // Remove incompatible marker if present
+            if (existingMarker) {
+              try {
+                if (typeof existingMarker.setMap === 'function') existingMarker.setMap(null);
+                if (typeof existingMarker.remove === 'function') existingMarker.remove();
+              } catch (e) {
+                // ignore
+              }
+              currentMarkersMap.delete(place.id);
+            }
+
             // Create new marker
             hasNewMarkers = true;
             const marker = new window.google.maps.Marker({
@@ -649,10 +723,21 @@ const GooglePlacesMap = ({
           });
 
           let existingMarker = currentMarkersMap.get(place.id);
-          if (existingMarker) {
+          if (existingMarker && typeof existingMarker.setZIndexOffset === 'function' && typeof existingMarker.setIcon === 'function') {
             existingMarker.setIcon(customIcon);
             existingMarker.setZIndexOffset(isSelected ? 999 : isDocPractice ? 50 : 10);
           } else {
+            // Remove incompatible marker if present
+            if (existingMarker) {
+              try {
+                if (typeof existingMarker.setMap === 'function') existingMarker.setMap(null);
+                if (typeof existingMarker.remove === 'function') existingMarker.remove();
+              } catch (e) {
+                // ignore
+              }
+              currentMarkersMap.delete(place.id);
+            }
+
             hasNewMarkers = true;
             const marker = L.marker(latLng, {
               icon: customIcon,
@@ -699,16 +784,16 @@ const GooglePlacesMap = ({
   }, [validPlaces, activePlace, activeEngine, activeCity, savedCenter, onSelectPlace, onMapPositionChange]);
 
   return (
-    <div className="bg-white rounded-3xl border border-slate-200/90 shadow-card overflow-hidden">
+    <div className="bg-white rounded-lg border border-slate-200/90 shadow-card overflow-hidden">
       {/* Map Card Header Toolbar */}
-      <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-ice-50 to-white">
+      <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
         <div className="flex items-center gap-2.5">
-          <div className="w-9 h-9 rounded-2xl bg-primary-50 text-primary-600 flex items-center justify-center border border-primary-200 shadow-xs shrink-0">
+          <div className="w-9 h-9 rounded-lg bg-primary-50 text-primary-600 flex items-center justify-center border border-primary-200 shadow-xs shrink-0">
             <Compass className="w-5 h-5 text-primary-600" />
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <h2 className="text-sm sm:text-base font-extrabold text-navy-900 tracking-tight">
+              <h2 className="text-sm sm:text-base font-semibold text-slate-900 tracking-tight">
                 {title}
               </h2>
               {createdMarkersCount > 0 && (
@@ -728,7 +813,7 @@ const GooglePlacesMap = ({
             <button
               type="button"
               onClick={toggleMapType}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition-colors"
               title="Toggle Satellite Imagery"
             >
               <Layers className="w-3.5 h-3.5 text-primary-600" />
@@ -741,7 +826,7 @@ const GooglePlacesMap = ({
           <button
             type="button"
             onClick={handleRecenter}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition-colors"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 shadow-xs transition-colors"
             title="Recenter Map"
           >
             <Navigation className="w-3.5 h-3.5 text-primary-600" />
@@ -788,7 +873,7 @@ const GooglePlacesMap = ({
         {isLoading && (
           <div className="absolute inset-0 bg-white/75 backdrop-blur-xs z-30 flex flex-col items-center justify-center gap-3">
             <div className="w-10 h-10 border-3 border-primary-200 border-t-primary-600 rounded-full animate-spin"></div>
-            <span className="text-xs font-bold text-navy-900">
+            <span className="text-xs font-bold text-slate-900">
               Loading medical center coordinates across India...
             </span>
           </div>
@@ -813,55 +898,60 @@ const GooglePlacesMap = ({
 
         {/* Floating Active Place Details Card (Overlay) */}
         {activePlace && (
-          <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md bg-white/95 backdrop-blur-md rounded-2xl border border-slate-200 shadow-card-hover p-4 z-20 animate-in fade-in slide-in-from-bottom-2 duration-200">
+          <div className="absolute bottom-4 left-4 right-4 sm:right-auto sm:max-w-md bg-white/95 backdrop-blur-md rounded-lg border border-slate-200 shadow-sm p-4 z-20 animate-in fade-in slide-in-from-bottom-2 duration-200">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-start gap-3">
-                {activePlace.photoUrls && activePlace.photoUrls.length > 0 ? (
-                  <img
-                    src={activePlace.photoUrls[0]}
-                    alt={activePlace.displayName}
-                    className="w-14 h-14 rounded-xl object-cover shrink-0 border border-slate-200"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none';
-                    }}
-                  />
-                ) : (
-                  <div
-                    className={`w-14 h-14 rounded-xl flex items-center justify-center shrink-0 border ${
-                      activePlace.isDoctorPractice
-                        ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
-                        : 'bg-ice-100 text-primary-600 border-primary-200'
-                    }`}
-                  >
-                    <Building2 className="w-6 h-6" />
-                  </div>
-                )}
-                <div>
+                {(() => {
+                  const { src, fallbackSrc } = placeService.getFacilityImage(activePlace, 160);
+                  return (
+                    <ClinicalImage
+                      src={src}
+                      fallbackSrc={fallbackSrc}
+                      alt={`${activePlace.displayName} facility`}
+                      name={activePlace.displayName}
+                      className="w-14 h-14 rounded-md shrink-0"
+                      objectPosition="object-center"
+                      loading="eager"
+                    />
+                  );
+                })()}
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {activePlace.isDoctorPractice ? (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
+                      <span className="text-[10px] font-semibold  text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200 flex items-center gap-1">
                         <CheckCircle2 className="w-3 h-3 text-emerald-600" />
                         CareSync Hospital Hub
                       </span>
                     ) : (
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-primary-600 bg-primary-50 px-2 py-0.5 rounded border border-primary-100">
+                      <span className="text-[10px] font-semibold  text-primary-600 bg-primary-50 px-2 py-0.5 rounded border border-primary-100">
                         {activePlace.primaryType ? activePlace.primaryType.replace(/_/g, ' ') : 'Hospital'}
                       </span>
                     )}
 
                     {activePlace.rating && (
-                      <span className="text-[11px] font-extrabold text-amber-600 flex items-center gap-0.5">
+                      <span className="text-[11px] font-mono tabular-nums font-semibold text-amber-600 flex items-center gap-0.5">
                         <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
                         {activePlace.rating.toFixed(1)}
                       </span>
                     )}
                   </div>
-                  <h4 className="font-extrabold text-navy-900 text-xs sm:text-sm mt-1 leading-snug line-clamp-1">
+                  <h4 title={activePlace.displayName} className="font-semibold text-slate-900 text-xs sm:text-sm mt-1 leading-snug truncate max-w-[16rem]">
                     {activePlace.displayName}
                   </h4>
                   <p className="text-[11px] text-slate-500 line-clamp-1 mt-0.5">
                     {activePlace.formattedAddress}
                   </p>
+                  {(() => {
+                    const meta = findFacilityMeta(activePlace);
+                    if (!meta) return null;
+                    return (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] text-slate-500">
+                        <span className="font-mono tabular-nums text-slate-700">{meta.facilityCode}</span>
+                        {meta.accreditation && <span className="font-mono tabular-nums">{meta.accreditation}</span>}
+                        {meta.beds ? <span className="font-mono tabular-nums">{meta.beds} beds</span> : null}
+                      </p>
+                    );
+                  })()}
                   {typeof activePlace.latitude === 'number' && typeof activePlace.longitude === 'number' && (
                     <span className="text-[10px] font-mono text-slate-400 block mt-0.5">
                       {activePlace.latitude.toFixed(4)}° N, {activePlace.longitude.toFixed(4)}° E
@@ -872,7 +962,7 @@ const GooglePlacesMap = ({
               <button
                 type="button"
                 onClick={() => setActivePlace(null)}
-                className="text-slate-400 hover:text-navy-900 p-1 rounded-lg hover:bg-slate-100 transition-colors"
+                className="text-slate-400 hover:text-slate-900 p-1 rounded-lg hover:bg-slate-100 transition-colors"
                 title="Dismiss"
               >
                 <X className="w-4 h-4" />
@@ -882,7 +972,7 @@ const GooglePlacesMap = ({
             {/* Doctors Practicing Here Section */}
             {activePlace.isDoctorPractice && activePlace.doctors && activePlace.doctors.length > 0 && (
               <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-1.5">
-                <span className="text-[11px] font-bold text-navy-900 flex items-center gap-1">
+                <span className="text-[11px] font-bold text-slate-900 flex items-center gap-1">
                   <Users className="w-3.5 h-3.5 text-primary-600" />
                   {activePlace.doctorCount} Verified Specialist{activePlace.doctorCount > 1 ? 's' : ''} Practicing Here:
                 </span>
@@ -893,10 +983,10 @@ const GooglePlacesMap = ({
                       className="p-1.5 rounded-lg bg-ice-50/70 border border-slate-100 flex items-center justify-between text-[11px]"
                     >
                       <div className="min-w-0 pr-2">
-                        <span className="font-bold text-navy-900 truncate block">{d.fullName}</span>
+                        <span className="font-bold text-slate-900 truncate block">{d.fullName}</span>
                         <span className="text-[10px] text-slate-500">{d.specialization}</span>
                       </div>
-                      <span className="font-bold text-primary-700 text-[10px] shrink-0">
+                      <span className="font-mono tabular-nums font-semibold text-primary-700 text-[10px] shrink-0">
                         ₹{Number(d.consultationFee || 500).toLocaleString('en-IN')}
                       </span>
                     </div>
@@ -938,9 +1028,9 @@ const GooglePlacesMap = ({
         {/* Empty Places Notice */}
         {!isLoading && validPlaces.length === 0 && !error && (
           <div className="absolute inset-0 pointer-events-none flex items-center justify-center p-4 z-10">
-            <div className="bg-white/95 backdrop-blur-xs p-4 rounded-2xl border border-slate-200 shadow-md text-center max-w-sm pointer-events-auto space-y-1">
+            <div className="bg-white/95 backdrop-blur-xs p-4 rounded-lg border border-slate-200 shadow-sm text-center max-w-sm pointer-events-auto space-y-1">
               <Building2 className="w-6 h-6 text-slate-400 mx-auto" />
-              <h4 className="text-xs font-bold text-navy-900">No Facilities in Current View</h4>
+              <h4 className="text-xs font-bold text-slate-900">No Facilities in Current View</h4>
               <p className="text-[11px] text-slate-500">
                 Select another city chip or clear your filters to view healthcare markers across India.
               </p>

@@ -2,7 +2,6 @@ package com.caresync;
 
 import com.caresync.config.GooglePlacesProperties;
 import com.caresync.exception.GooglePlacesRateLimitException;
-import com.caresync.security.JwtService;
 import com.caresync.service.GooglePlacesRateLimiterService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +16,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Collections;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;

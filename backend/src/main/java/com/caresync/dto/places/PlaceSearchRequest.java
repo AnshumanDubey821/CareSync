@@ -38,4 +38,18 @@ public class PlaceSearchRequest {
 
     @Size(max = 500, message = "Page token is too long")
     private String pageToken;
+
+    /**
+     * Geographic search center for radius filtering
+     */
+    private Double latitude;
+
+    private Double longitude;
+
+    /**
+     * Search radius in meters (up to 50,000 meters / 50km)
+     */
+    @Min(value = 100, message = "Radius must be at least 100 meters")
+    @Max(value = 50000, message = "Radius cannot exceed 50,000 meters")
+    private Double radiusInMeters;
 }

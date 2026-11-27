@@ -67,8 +67,6 @@ public class GooglePlacesIntegrationTests {
 
     private MockRestServiceServer mockServer;
     private String patientToken;
-    private String doctorToken;
-    private String adminToken;
 
     @BeforeEach
     void setUp() {
@@ -82,7 +80,7 @@ public class GooglePlacesIntegrationTests {
                 .active(true)
                 .build());
 
-        User doctorUser = userRepository.save(User.builder()
+        userRepository.save(User.builder()
                 .email("places_doctor@caresync.com")
                 .password("password123")
                 .fullName("Dr. Test")
@@ -90,7 +88,7 @@ public class GooglePlacesIntegrationTests {
                 .active(true)
                 .build());
 
-        User adminUser = userRepository.save(User.builder()
+        userRepository.save(User.builder()
                 .email("places_admin@caresync.com")
                 .password("password123")
                 .fullName("Test Admin")
@@ -99,8 +97,6 @@ public class GooglePlacesIntegrationTests {
                 .build());
 
         patientToken = "Bearer " + jwtService.generateToken(patientUser);
-        doctorToken = "Bearer " + jwtService.generateToken(doctorUser);
-        adminToken = "Bearer " + jwtService.generateToken(adminUser);
     }
 
     @Test

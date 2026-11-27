@@ -26,4 +26,5 @@ public class DoctorResponse {
     private Double latitude;
     private Double longitude;
     private String hospitalName;
+    private String profileImageUrl;
 }

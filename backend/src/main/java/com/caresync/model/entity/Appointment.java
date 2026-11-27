@@ -9,9 +9,7 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Entity
-@Table(name = "appointments", uniqueConstraints = {
-    @UniqueConstraint(name = "uk_doctor_slot", columnNames = {"doctor_id", "appointment_date", "start_time"})
-}, indexes = {
+@Table(name = "appointments", indexes = {
     @Index(name = "idx_app_doctor_date", columnList = "doctor_id, appointment_date"),
     @Index(name = "idx_app_patient", columnList = "patient_id")
 })

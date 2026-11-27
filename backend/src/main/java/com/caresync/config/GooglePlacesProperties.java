@@ -71,9 +71,31 @@ public class GooglePlacesProperties {
 
     @Getter
     @Setter
+    public static class SkuLimit {
+        private long warningLimit = 30000;
+        private long hardLimit = 32000;
+
+        public SkuLimit() {}
+
+        public SkuLimit(long warningLimit, long hardLimit) {
+            this.warningLimit = warningLimit;
+            this.hardLimit = hardLimit;
+        }
+    }
+
+    @Getter
+    @Setter
     public static class MonthlyGuard {
+        // Overall aggregate fallback limits
         private long warningLimit = 68000;
         private long hardLimit = 69000;
+
+        // Granular per-SKU limits based on eligible India GCP pricing
+        private SkuLimit textSearchPro = new SkuLimit(30000, 32000);
+        private SkuLimit nearbySearchPro = new SkuLimit(30000, 32000);
+        private SkuLimit detailsEssentials = new SkuLimit(60000, 65000);
+        private SkuLimit photo = new SkuLimit(5500, 6000);
+        private SkuLimit dynamicMaps = new SkuLimit(60000, 65000);
     }
 
     /**

@@ -84,6 +84,21 @@ google:
     monthly-guard:
       warning-limit: ${GOOGLE_PLACES_MONTHLY_WARNING_LIMIT:68000}
       hard-limit: ${GOOGLE_PLACES_MONTHLY_HARD_LIMIT:69000}
+      text-search-pro:
+        warning-limit: ${GOOGLE_PLACES_TEXT_SEARCH_WARNING_LIMIT:30000}
+        hard-limit: ${GOOGLE_PLACES_TEXT_SEARCH_HARD_LIMIT:32000}
+      nearby-search-pro:
+        warning-limit: ${GOOGLE_PLACES_NEARBY_SEARCH_WARNING_LIMIT:30000}
+        hard-limit: ${GOOGLE_PLACES_NEARBY_SEARCH_HARD_LIMIT:32000}
+      details-essentials:
+        warning-limit: ${GOOGLE_PLACES_DETAILS_WARNING_LIMIT:60000}
+        hard-limit: ${GOOGLE_PLACES_DETAILS_HARD_LIMIT:65000}
+      photo:
+        warning-limit: ${GOOGLE_PLACES_PHOTO_WARNING_LIMIT:5500}
+        hard-limit: ${GOOGLE_PLACES_PHOTO_HARD_LIMIT:6000}
+      dynamic-maps:
+        warning-limit: ${GOOGLE_MAPS_DYNAMIC_WARNING_LIMIT:60000}
+        hard-limit: ${GOOGLE_MAPS_DYNAMIC_HARD_LIMIT:65000}
     trusted-proxies: ${GOOGLE_PLACES_TRUSTED_PROXIES:}
 
 

@@ -71,10 +71,10 @@ const OAuth2CallbackPage = () => {
 
   return (
     <div className="min-h-[60vh] flex items-center justify-center p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-slate-100 shadow-xl shadow-slate-100/50 p-8 text-center">
+      <div className="w-full max-w-md bg-white rounded-lg border border-slate-100 shadow-sm shadow-slate-100/50 p-8 text-center">
         {status === 'processing' && (
           <div className="space-y-4">
-            <div className="w-14 h-14 bg-sky-50 rounded-2xl flex items-center justify-center mx-auto text-sky-600">
+            <div className="w-14 h-14 bg-primary-50 rounded-lg flex items-center justify-center mx-auto text-primary-600">
               <Loader2 className="w-7 h-7 animate-spin" />
             </div>
             <div>
@@ -86,7 +86,7 @@ const OAuth2CallbackPage = () => {
 
         {status === 'success' && (
           <div className="space-y-4">
-            <div className="w-14 h-14 bg-emerald-50 rounded-2xl flex items-center justify-center mx-auto text-emerald-600">
+            <div className="w-14 h-14 bg-emerald-50 rounded-lg flex items-center justify-center mx-auto text-emerald-600">
               <CheckCircle2 className="w-7 h-7" />
             </div>
             <div>
@@ -98,19 +98,19 @@ const OAuth2CallbackPage = () => {
 
         {status === 'error' && (
           <div className="space-y-5">
-            <div className="w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center mx-auto text-rose-600">
+            <div className="w-14 h-14 bg-rose-50 rounded-lg flex items-center justify-center mx-auto text-rose-600">
               <AlertCircle className="w-7 h-7" />
             </div>
             <div className="space-y-2">
               <h2 className="text-xl font-bold text-slate-900">Authentication Failed</h2>
-              <p className="text-sm text-rose-700 bg-rose-50/70 border border-rose-200/60 rounded-xl p-3.5 text-left">
+              <p className="text-sm text-rose-700 bg-rose-50/70 border border-rose-200/60 rounded-lg p-3.5 text-left">
                 {errorMessage}
               </p>
             </div>
             <div>
               <Link
                 to="/login"
-                className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-sky-600 hover:bg-sky-700 text-white font-medium rounded-xl text-sm transition-colors"
+                className="inline-flex items-center justify-center gap-2 w-full py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg text-sm transition-colors"
               >
                 <ArrowLeft className="w-4 h-4" />
                 <span>Return to Login</span>

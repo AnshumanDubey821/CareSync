@@ -7,8 +7,6 @@ import com.caresync.security.JwtAuthenticationFilter;
 import com.caresync.security.OAuth2AuthenticationFailureHandler;
 import com.caresync.security.OAuth2AuthenticationSuccessHandler;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -82,14 +80,16 @@ public class SecurityConfig {
             .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/api/auth/**", "/api/v1/auth/**", "/oauth2/**", "/login/oauth2/**", "/api/v1/health", "/error").permitAll()
+                .requestMatchers("/images/**", "/static/**", "/favicon.ico").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/doctors", "/api/doctors/{id}", "/api/doctors/{id}/availability", "/api/doctors/{id}/available-slots").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/places/status", "/api/places/photos/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                 .requestMatchers("/api/places/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/places/**").authenticated()
                 .requestMatchers("/api/availability/**").hasRole("DOCTOR")
-                .requestMatchers("/api/doctors/me").hasRole("DOCTOR")
-                .requestMatchers("/api/patient/**").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/doctors/me/**", "/api/doctors/me").hasRole("DOCTOR")
+                .requestMatchers("/api/patients/**", "/api/patient/**").hasAnyRole("PATIENT", "ADMIN")
+                .requestMatchers("/api/prescriptions/**").hasAnyRole("DOCTOR", "PATIENT", "ADMIN")
                 .requestMatchers("/api/doctor/**").hasAnyRole("DOCTOR", "ADMIN")
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .anyRequest().authenticated()

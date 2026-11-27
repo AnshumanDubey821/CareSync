@@ -1,6 +1,5 @@
 package com.caresync;
 
-import com.caresync.dto.BookAppointmentRequest;
 import com.caresync.dto.RescheduleAppointmentRequest;
 import com.caresync.model.entity.*;
 import com.caresync.model.enums.AppointmentStatus;
@@ -34,7 +33,6 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
-import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -235,7 +233,7 @@ class AppointmentReminderIntegrationTests {
         LocalDateTime now = LocalDateTime.now(clock);
         LocalDate tomorrow = now.toLocalDate().plusDays(1);
 
-        Appointment appointment = appointmentRepository.save(Appointment.builder()
+        appointmentRepository.save(Appointment.builder()
                 .patient(patientEntity)
                 .doctor(doctorEntity)
                 .appointmentDate(tomorrow)
@@ -437,7 +435,7 @@ class AppointmentReminderIntegrationTests {
             LocalDateTime now = LocalDateTime.now(clock);
             LocalDate tomorrow = now.toLocalDate().plusDays(1);
 
-            Appointment appointment = appointmentRepository.save(Appointment.builder()
+            appointmentRepository.save(Appointment.builder()
                     .patient(patientEntity)
                     .doctor(doctorEntity)
                     .appointmentDate(tomorrow)

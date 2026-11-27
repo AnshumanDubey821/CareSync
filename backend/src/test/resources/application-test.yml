@@ -37,5 +37,20 @@ google:
     monthly-guard:
       warning-limit: 100
       hard-limit: 120
+      text-search-pro:
+        warning-limit: 100
+        hard-limit: 120
+      nearby-search-pro:
+        warning-limit: 100
+        hard-limit: 120
+      details-essentials:
+        warning-limit: 100
+        hard-limit: 120
+      photo:
+        warning-limit: 100
+        hard-limit: 120
+      dynamic-maps:
+        warning-limit: 100
+        hard-limit: 120
 
 

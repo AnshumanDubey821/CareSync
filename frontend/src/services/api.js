@@ -1,7 +1,9 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/api',
+  // Same-origin '/api' by default (nginx / Vite proxy). Set VITE_API_BASE_URL (e.g. https://api.example.com/api)
+  // when the frontend and backend are hosted on different origins.
+  baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
   headers: {
     'Content-Type': 'application/json',
   },

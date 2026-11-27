@@ -13,7 +13,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
@@ -31,8 +30,10 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Service integrating with Google Places API (New).
@@ -135,6 +136,19 @@ public class GooglePlacesService {
 
         if (StringUtils.hasText(request.getPlaceType())) {
             requestBody.put("includedType", request.getPlaceType());
+        }
+
+        if (request.getLatitude() != null && request.getLongitude() != null) {
+            double radius = (request.getRadiusInMeters() != null && request.getRadiusInMeters() > 0)
+                    ? Math.min(50000.0, request.getRadiusInMeters())
+                    : 10000.0;
+            Map<String, Object> center = new HashMap<>();
+            center.put("latitude", request.getLatitude());
+            center.put("longitude", request.getLongitude());
+            Map<String, Object> circle = new HashMap<>();
+            circle.put("center", center);
+            circle.put("radius", radius);
+            requestBody.put("locationBias", Map.of("circle", circle));
         }
 
         HttpEntity<Map<String, Object>> entity = new HttpEntity<>(requestBody, headers);
@@ -302,6 +316,9 @@ public class GooglePlacesService {
         return (request.getQuery() + ":" +
                 (request.getCity() != null ? request.getCity() : "") + ":" +
                 (request.getPlaceType() != null ? request.getPlaceType() : "") + ":" +
+                (request.getLatitude() != null ? request.getLatitude() : "") + ":" +
+                (request.getLongitude() != null ? request.getLongitude() : "") + ":" +
+                (request.getRadiusInMeters() != null ? request.getRadiusInMeters() : "") + ":" +
                 (request.getPageToken() != null ? request.getPageToken() : "") + ":" +
                 request.getPageSize()).toLowerCase();
     }
@@ -313,8 +330,12 @@ public class GooglePlacesService {
             List<PlaceSummaryDto> places = new ArrayList<>();
 
             if (placesNode.isArray()) {
+                Set<String> seenIds = new HashSet<>();
                 for (JsonNode node : placesNode) {
-                    places.add(mapJsonToPlaceSummary(node));
+                    PlaceSummaryDto summary = mapJsonToPlaceSummary(node);
+                    if (summary.getId() != null && seenIds.add(summary.getId())) {
+                        places.add(summary);
+                    }
                 }
             }
 

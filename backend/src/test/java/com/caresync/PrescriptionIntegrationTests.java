@@ -1,9 +1,6 @@
 package com.caresync;
 
-import com.caresync.dto.AvailabilityRequest;
-import com.caresync.dto.BookAppointmentRequest;
 import com.caresync.dto.CreatePrescriptionRequest;
-import com.caresync.dto.RegisterRequest;
 import com.caresync.model.entity.Appointment;
 import com.caresync.model.entity.Doctor;
 import com.caresync.model.entity.DoctorAvailability;
@@ -19,7 +16,6 @@ import com.caresync.repository.PatientRepository;
 import com.caresync.repository.PrescriptionRepository;
 import com.caresync.repository.UserRepository;
 import com.caresync.security.JwtService;
-import com.caresync.service.AppointmentService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,8 +35,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
-import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -83,15 +77,11 @@ class PrescriptionIntegrationTests {
     @Autowired
     private JwtService jwtService;
 
-    @Autowired
-    private AppointmentService appointmentService;
-
     private User doctorUser;
     private Doctor doctorEntity;
     private String doctorToken;
 
     private User doctorUser2;
-    private Doctor doctorEntity2;
     private String doctorToken2;
 
     private User patientUserA;
@@ -139,7 +129,7 @@ class PrescriptionIntegrationTests {
                 .role(Role.DOCTOR)
                 .active(true)
                 .build());
-        doctorEntity2 = doctorRepository.save(Doctor.builder()
+        doctorRepository.save(Doctor.builder()
                 .user(doctorUser2)
                 .specialization("Dermatology")
                 .qualifications("MBBS")

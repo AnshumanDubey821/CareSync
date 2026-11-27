@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%" preserveAspectRatio="xMidYMid slice" fill="none">
+  <defs>
+    <!-- Dark Slate Gradient Base -->
+    <linearGradient id="dark-bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#020617" />
+      <stop offset="50%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#090e17" />
+    </linearGradient>
+
+    <!-- Deep Teal Ambient Aurora -->
+    <radialGradient id="dark-teal-glow" cx="85%" cy="20%" r="50%">
+      <stop offset="0%" stop-color="#0d9488" stop-opacity="0.25" />
+      <stop offset="60%" stop-color="#14b8a6" stop-opacity="0.08" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Vivid Cyan Flare -->
+    <radialGradient id="dark-cyan-flare" cx="20%" cy="80%" r="45%">
+      <stop offset="0%" stop-color="#06b6d4" stop-opacity="0.20" />
+      <stop offset="70%" stop-color="#38bdf8" stop-opacity="0.05" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Glowing Dot Matrix Pattern -->
+    <pattern id="dark-dot-matrix" width="40" height="40" patternUnits="userSpaceOnUse">
+      <circle cx="20" cy="20" r="1.25" fill="#38bdf8" fill-opacity="0.16" />
+    </pattern>
+
+    <!-- Blueprint Grid -->
+    <pattern id="dark-grid-pattern" width="120" height="120" patternUnits="userSpaceOnUse">
+      <path d="M 120 0 L 0 0 0 120" fill="none" stroke="#334155" stroke-width="0.75" stroke-opacity="0.30" />
+    </pattern>
+
+    <!-- Medical Cross -->
+    <g id="dark-med-cross">
+      <path d="M-12,-4 L-4,-4 L-4,-12 L4,-12 L4,-4 L12,-4 L12,4 L4,4 L4,12 L-4,12 L-4,4 L-12,4 Z" fill="#2dd4bf" />
+    </g>
+  </defs>
+
+  <rect width="100%" height="100%" fill="url(#dark-bg-grad)" />
+  <rect width="100%" height="100%" fill="url(#dark-teal-glow)" />
+  <rect width="100%" height="100%" fill="url(#dark-cyan-flare)" />
+  <rect width="100%" height="100%" fill="url(#dark-grid-pattern)" />
+  <rect width="100%" height="100%" fill="url(#dark-dot-matrix)" />
+
+  <!-- Abstract Diagnostic Rays -->
+  <g stroke="#14b8a6" stroke-opacity="0.22" stroke-width="1.5" fill="none">
+    <path d="M-100,180 L650,520 L1450,120 L2100,480" />
+    <path d="M-100,320 L650,660 L1450,260 L2100,620" stroke-dasharray="6 8" />
+  </g>
+
+  <!-- Glowing Heartbeat Waveform Trace -->
+  <path d="M 0,640 L 420,640 L 450,620 L 480,675 L 510,580 L 540,695 L 570,630 L 600,640 L 1050,640 L 1080,620 L 1110,675 L 1140,570 L 1170,705 L 1200,630 L 1230,640 L 1920,640"
+        stroke="#2dd4bf" stroke-width="2.5" stroke-opacity="0.35" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Luminous Medical Crosses -->
+  <use href="#dark-med-cross" x="260" y="220" opacity="0.18" transform="scale(1.2)" />
+  <use href="#dark-med-cross" x="1620" y="240" opacity="0.22" transform="scale(1.4)" />
+  <use href="#dark-med-cross" x="1380" y="800" opacity="0.15" transform="scale(1.1)" />
+  <use href="#dark-med-cross" x="880" y="160" opacity="0.12" transform="scale(0.9)" />
+</svg>

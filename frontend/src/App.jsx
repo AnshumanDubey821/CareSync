@@ -3,6 +3,8 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { DoctorSearchProvider } from './context/DoctorSearchContext';
 import ProtectedRoute from './components/ProtectedRoute';
+import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
+import TermsPage from './pages/TermsPage';
 
 // Layouts
 import MainLayout from './layouts/MainLayout';
@@ -44,6 +46,8 @@ function App() {
         {/* Public Main Site */}
         <Route path="/" element={<MainLayout />}>
           <Route index element={<LandingPage />} />
+          <Route path="privacy" element={<PrivacyPolicyPage />} />
+          <Route path="terms" element={<TermsPage />} />
         </Route>
 
         {/* Authentication Routes */}

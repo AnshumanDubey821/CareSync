@@ -79,7 +79,6 @@ class AppointmentEmailIntegrationTests {
     @Autowired
     private PrescriptionRepository prescriptionRepository;
 
-    private Patient patientEntity;
     private Doctor doctorEntity;
     private User patientUser;
     private User doctorUser;
@@ -109,7 +108,7 @@ class AppointmentEmailIntegrationTests {
                 .active(true)
                 .build());
 
-        patientEntity = patientRepository.save(Patient.builder()
+        patientRepository.save(Patient.builder()
                 .user(patientUser)
                 .build());
 

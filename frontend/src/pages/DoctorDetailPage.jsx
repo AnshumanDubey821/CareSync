@@ -21,6 +21,9 @@ import {
   Moon,
   Sparkles
 } from 'lucide-react';
+import ClinicalImage from '../components/ClinicalImage';
+import { placeService } from '../services/placeService';
+import { findFacilityMeta } from '../constants/medicalFacilities';
 
 const DoctorDetailPage = () => {
   const { id } = useParams();
@@ -131,8 +134,8 @@ const DoctorDetailPage = () => {
     return (
       <div className="space-y-6 animate-pulse">
         <div className="h-4 bg-slate-200 rounded w-28"></div>
-        <div className="h-48 bg-slate-200 rounded-3xl"></div>
-        <div className="h-64 bg-slate-200 rounded-3xl"></div>
+        <div className="h-48 bg-slate-200 rounded-lg"></div>
+        <div className="h-64 bg-slate-200 rounded-lg"></div>
       </div>
     );
   }
@@ -141,7 +144,7 @@ const DoctorDetailPage = () => {
     return (
       <div className="py-16 text-center space-y-4">
         <AlertCircle className="w-12 h-12 text-rose-500 mx-auto" />
-        <h2 className="text-xl font-bold text-navy-900">Doctor Profile Not Found</h2>
+        <h2 className="text-xl font-bold text-slate-900">Doctor Profile Not Found</h2>
         <button
           onClick={() => navigate('/patient/doctors')}
           className="px-5 py-2.5 bg-primary-600 text-white rounded-full text-xs font-semibold hover:bg-primary-700"
@@ -152,8 +155,9 @@ const DoctorDetailPage = () => {
     );
   }
 
-  const photoIndex = ((doctor.id || 1) % 6) + 1;
-  const doctorImg = `/images/doc-${photoIndex}.jpg`;
+  const facilityMeta = findFacilityMeta({ displayName: doctor.hospitalName || doctor.location });
+  const facilityImage = placeService.getFacilityImage(facilityMeta || {}, 960);
+  const facilityName = doctor.hospitalName || doctor.location;
 
   return (
     <div className="space-y-8">
@@ -175,52 +179,79 @@ const DoctorDetailPage = () => {
       </button>
 
       {/* Doctor Profile Banner Card (Doctorate Design) */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-card space-y-6">
+      <div className="bg-white/95 backdrop-blur-md rounded-xl border border-slate-200/90 p-6 md:p-8 shadow-xs space-y-6">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div className="flex items-start sm:items-center gap-5">
-            <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-2xl overflow-hidden border border-slate-200 shadow-md shrink-0">
-              <img
-                src={doctorImg}
-                alt={doctor.fullName}
-                className="w-full h-full object-cover object-top"
-              />
-            </div>
+            <ClinicalImage
+              src={doctor.profileImageUrl}
+              fallbackSrc={doctor.id ? `/images/doc-${((doctor.id - 1) % 16) + 1}.jpg` : '/images/doc-1.jpg'}
+              alt={`Portrait of ${doctor.fullName}`}
+              name={doctor.fullName}
+              className="w-24 h-24 sm:w-28 sm:h-28 rounded-lg shrink-0"
+              loading="eager"
+              tileTextClassName="text-3xl"
+            />
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 tracking-tight">
                   {doctor.fullName}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 inline-flex items-center gap-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> NMC Verified
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 text-primary-700 border border-primary-200 inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-primary-600" /> NMC Verified
                 </span>
               </div>
               <p className="text-sm font-bold text-primary-600 mt-1">{doctor.specialization}</p>
               <p className="text-xs text-slate-500 mt-0.5 font-medium">
-                {doctor.qualifications} • {doctor.experienceYears || 5}+ Years Clinical Experience
+                {doctor.qualifications} • <span className="font-mono tabular-nums">{doctor.experienceYears ?? 5}+</span> years clinical experience
               </p>
             </div>
           </div>
 
-          <div className="bg-ice-100 border border-primary-200/60 p-4 rounded-2xl text-center md:text-right shrink-0">
-            <span className="block text-xs font-bold uppercase tracking-wider text-primary-700">Consultation Fee</span>
-            <span className="text-2xl sm:text-3xl font-extrabold text-navy-900">
+          <div className="bg-ice-100 border border-primary-200/60 p-4 rounded-lg text-center md:text-right shrink-0">
+            <span className="block text-xs font-semibold text-primary-700">Consultation fee</span>
+            <span className="text-2xl sm:text-3xl font-mono tabular-nums font-semibold text-slate-900">
               ₹{Number(doctor.consultationFee || 500).toLocaleString('en-IN')}
             </span>
             <span className="block text-[11px] text-slate-500 font-medium mt-0.5">Pay at hospital or UPI</span>
           </div>
         </div>
 
-        {doctor.location && (
-          <div className="flex items-start gap-2 text-xs font-semibold text-slate-600 pt-3 border-t border-slate-100">
-            <Building2 className="w-4 h-4 text-primary-600 shrink-0 mt-0.5" />
-            <span>Clinic / Hospital: {doctor.location}</span>
+        {facilityName && (
+          <div className="relative h-28 rounded-lg overflow-hidden border border-slate-200/90">
+            <ClinicalImage
+              src={facilityImage.src}
+              fallbackSrc={facilityImage.fallbackSrc}
+              alt={`${facilityName} facility`}
+              name={facilityName}
+              className="absolute inset-0"
+              objectPosition="object-center"
+              tileTextClassName="text-2xl"
+            />
+            <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 bg-slate-900/80 px-4 py-2.5 text-white">
+              <div className="flex min-w-0 items-center gap-2">
+                <Building2 className="w-4 h-4 text-primary-300 shrink-0" />
+                <span className="truncate text-xs font-semibold" title={doctor.location || facilityName}>
+                  {facilityName}
+                </span>
+              </div>
+              {facilityMeta && (
+                <div className="flex shrink-0 items-center gap-2 text-[11px] font-mono tabular-nums">
+                  <span className="text-slate-200">{facilityMeta.facilityCode}</span>
+                  {facilityMeta.accreditation && (
+                    <span className="rounded border border-white/30 px-1.5 py-0.5 text-slate-100">
+                      {facilityMeta.accreditation}
+                    </span>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
         )}
 
         {doctor.bio && (
           <div className="pt-2">
-            <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Professional Overview</h4>
-            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-ice-100/50 p-4 rounded-2xl border border-slate-100">
+            <h4 className="text-xs font-semibold  text-slate-400 mb-1">Professional Overview</h4>
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed bg-ice-100/50 p-4 rounded-lg border border-slate-100">
               {doctor.bio}
             </p>
           </div>
@@ -228,11 +259,10 @@ const DoctorDetailPage = () => {
       </div>
 
       {/* Date & Interactive Time Slot Selector */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 p-6 md:p-8 shadow-card space-y-6">
+      <div className="bg-white rounded-lg border border-slate-200/90 p-6 md:p-8 shadow-card space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-5">
           <div>
-            <span className="section-eyebrow">Real-Time Scheduling</span>
-            <h2 className="text-lg font-bold text-navy-900 mt-0.5">Select Consultation Slot (IST)</h2>
+            <h2 className="text-lg font-bold text-slate-900 mt-0.5">Select Consultation Slot (IST)</h2>
             <p className="text-xs text-slate-500 mt-0.5">
               Instant slot locking with CareSync double-booking prevention.
             </p>
@@ -254,13 +284,15 @@ const DoctorDetailPage = () => {
 
         {/* Grouped Time Slots */}
         {isSlotsLoading ? (
-          <div className="py-12 text-center text-xs sm:text-sm text-slate-500 animate-pulse">
-            Checking real-time doctor availability...
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5" aria-busy="true" aria-label="Loading available slots">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i} className="h-16 animate-pulse rounded-md bg-slate-200" />
+            ))}
           </div>
         ) : availableSlots.length === 0 ? (
-          <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-3xl space-y-2">
+          <div className="py-12 text-center border-2 border-dashed border-slate-200 rounded-lg space-y-2">
             <Clock className="w-10 h-10 text-slate-300 mx-auto" />
-            <p className="text-sm font-bold text-navy-900">No Consultation Slots Available for {selectedDate}</p>
+            <p className="text-sm font-bold text-slate-900">No Consultation Slots Available for {selectedDate}</p>
             <p className="text-xs text-slate-500 max-w-sm mx-auto">
               Dr. {doctor.fullName?.replace('Dr. ', '')} has no open slots on this date. Please pick another date.
             </p>
@@ -279,10 +311,10 @@ const DoctorDetailPage = () => {
                     <button
                       key={idx}
                       onClick={() => setSelectedSlot(slot)}
-                      className="p-3 bg-ice-100 hover:bg-primary-600 text-navy-900 hover:text-white border border-primary-200/60 rounded-2xl font-bold text-xs transition-all text-center flex flex-col items-center justify-center gap-1 shadow-2xs hover:shadow-xs group"
+                      className="p-3 bg-white hover:bg-primary-600 text-slate-900 hover:text-white border border-slate-200 rounded-md font-mono tabular-nums font-medium text-xs transition-colors text-center flex flex-col items-center justify-center gap-1 group"
                     >
                       <Clock className="w-3.5 h-3.5 text-primary-600 group-hover:text-white" />
-                      <span>{slot.startTime} - {slot.endTime}</span>
+                      <span>{slot.startTime}–{slot.endTime}</span>
                     </button>
                   ))}
                 </div>
@@ -301,10 +333,10 @@ const DoctorDetailPage = () => {
                     <button
                       key={idx}
                       onClick={() => setSelectedSlot(slot)}
-                      className="p-3 bg-ice-100 hover:bg-primary-600 text-navy-900 hover:text-white border border-primary-200/60 rounded-2xl font-bold text-xs transition-all text-center flex flex-col items-center justify-center gap-1 shadow-2xs hover:shadow-xs group"
+                      className="p-3 bg-white hover:bg-primary-600 text-slate-900 hover:text-white border border-slate-200 rounded-md font-mono tabular-nums font-medium text-xs transition-colors text-center flex flex-col items-center justify-center gap-1 group"
                     >
                       <Clock className="w-3.5 h-3.5 text-primary-600 group-hover:text-white" />
-                      <span>{slot.startTime} - {slot.endTime}</span>
+                      <span>{slot.startTime}–{slot.endTime}</span>
                     </button>
                   ))}
                 </div>
@@ -314,8 +346,8 @@ const DoctorDetailPage = () => {
             {/* Evening Slots */}
             {eveningSlots.length > 0 && (
               <div className="space-y-3">
-                <div className="flex items-center gap-2 text-xs font-bold text-indigo-700 uppercase tracking-wider">
-                  <Moon className="w-4 h-4 text-indigo-500" />
+                <div className="flex items-center gap-2 text-xs font-bold text-primary-700 uppercase tracking-wider">
+                  <Moon className="w-4 h-4 text-primary-500" />
                   <span>Evening Slots ({eveningSlots.length})</span>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2.5">
@@ -323,10 +355,10 @@ const DoctorDetailPage = () => {
                     <button
                       key={idx}
                       onClick={() => setSelectedSlot(slot)}
-                      className="p-3 bg-ice-100 hover:bg-primary-600 text-navy-900 hover:text-white border border-primary-200/60 rounded-2xl font-bold text-xs transition-all text-center flex flex-col items-center justify-center gap-1 shadow-2xs hover:shadow-xs group"
+                      className="p-3 bg-white hover:bg-primary-600 text-slate-900 hover:text-white border border-slate-200 rounded-md font-mono tabular-nums font-medium text-xs transition-colors text-center flex flex-col items-center justify-center gap-1 group"
                     >
                       <Clock className="w-3.5 h-3.5 text-primary-600 group-hover:text-white" />
-                      <span>{slot.startTime} - {slot.endTime}</span>
+                      <span>{slot.startTime}–{slot.endTime}</span>
                     </button>
                   ))}
                 </div>
@@ -339,14 +371,14 @@ const DoctorDetailPage = () => {
       {/* Booking Confirmation Dialog / Modal */}
       {selectedSlot && (
         <div className="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-lg max-w-lg w-full p-6 sm:p-8 space-y-6 shadow-sm border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3.5">
               <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-ice-100 text-primary-600 flex items-center justify-center">
+                <div className="w-9 h-9 rounded-lg bg-ice-100 text-primary-600 flex items-center justify-center">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-navy-900">Confirm Appointment</h3>
+                  <h3 className="text-lg font-bold text-slate-900">Confirm Appointment</h3>
                   <span className="text-[11px] text-slate-500">CareSync Instant Slot Reservation</span>
                 </div>
               </div>
@@ -358,10 +390,10 @@ const DoctorDetailPage = () => {
               </button>
             </div>
 
-            <div className="bg-ice-100/70 p-4 rounded-2xl border border-primary-100 space-y-2 text-xs text-slate-700">
+            <div className="bg-ice-100/70 p-4 rounded-lg border border-primary-100 space-y-2 text-xs text-slate-700">
               <div className="flex justify-between">
                 <span className="text-slate-500 font-medium">Doctor:</span>
-                <span className="font-bold text-navy-900">{doctor.fullName}</span>
+                <span className="font-bold text-slate-900">{doctor.fullName}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500 font-medium">Specialization:</span>
@@ -369,17 +401,17 @@ const DoctorDetailPage = () => {
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500 font-medium">Date & Time:</span>
-                <span className="font-bold text-navy-900">{selectedDate} ({selectedSlot.startTime} - {selectedSlot.endTime} IST)</span>
+                <span className="font-bold text-slate-900">{selectedDate} ({selectedSlot.startTime} - {selectedSlot.endTime} IST)</span>
               </div>
               <div className="flex justify-between border-t border-primary-100 pt-2 text-sm">
                 <span className="text-slate-600 font-semibold">Consultation Fee:</span>
-                <span className="font-extrabold text-navy-900">₹{Number(doctor.consultationFee || 500).toLocaleString('en-IN')}</span>
+                <span className="font-semibold text-slate-900">₹{Number(doctor.consultationFee || 500).toLocaleString('en-IN')}</span>
               </div>
             </div>
 
             <form onSubmit={handleBookAppointmentSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold  text-slate-700 mb-1.5">
                   Reason for Visit *
                 </label>
                 <input
@@ -388,12 +420,12 @@ const DoctorDetailPage = () => {
                   placeholder="e.g. Chest pain evaluation, follow-up, general health checkup..."
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
+                <label className="block text-xs font-semibold  text-slate-700 mb-1.5">
                   Symptoms or Medical Notes (Optional)
                 </label>
                 <textarea
@@ -401,7 +433,7 @@ const DoctorDetailPage = () => {
                   placeholder="Mention any existing conditions, allergies or previous medication..."
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
                 />
               </div>
 
@@ -416,7 +448,7 @@ const DoctorDetailPage = () => {
                 <button
                   type="submit"
                   disabled={isBooking}
-                  className="px-6 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md shadow-primary-600/25 disabled:opacity-50 transition-all"
+                  className="px-6 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm  disabled:opacity-50 transition-all"
                 >
                   {isBooking ? 'Locking Slot...' : 'Confirm Booking'}
                 </button>
@@ -429,27 +461,27 @@ const DoctorDetailPage = () => {
       {/* Booking Success Confirmation Modal */}
       {confirmedBooking && (
         <div className="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 text-center space-y-5 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
-            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto border border-emerald-200">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 sm:p-8 text-center space-y-5 shadow-sm border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+            <div className="w-16 h-16 bg-emerald-50 text-emerald-600 rounded-lg flex items-center justify-center mx-auto border border-emerald-200">
               <CheckCircle2 className="w-9 h-9" />
             </div>
             <div>
-              <h3 className="text-xl font-extrabold text-navy-900">Appointment Confirmed!</h3>
+              <h3 className="text-xl font-semibold text-slate-900">Appointment Confirmed!</h3>
               <p className="text-xs text-slate-500 mt-1">Booking Ref #{confirmedBooking.id}</p>
             </div>
 
-            <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 text-left text-xs space-y-2 text-slate-700">
+            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 text-left text-xs space-y-2 text-slate-700">
               <div className="flex justify-between">
                 <span className="text-slate-500">Doctor:</span>
-                <span className="font-bold text-navy-900">{confirmedBooking.doctorName}</span>
+                <span className="font-bold text-slate-900">{confirmedBooking.doctorName}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Date:</span>
-                <span className="font-bold text-navy-900">{confirmedBooking.appointmentDate}</span>
+                <span className="font-bold text-slate-900">{confirmedBooking.appointmentDate}</span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Time:</span>
-                <span className="font-bold text-navy-900">{confirmedBooking.startTime} - {confirmedBooking.endTime} IST</span>
+                <span className="font-bold text-slate-900">{confirmedBooking.startTime} - {confirmedBooking.endTime} IST</span>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-2">
                 <span className="text-slate-500">Status:</span>
@@ -467,7 +499,7 @@ const DoctorDetailPage = () => {
                   setConfirmedBooking(null);
                   navigate('/patient/appointments');
                 }}
-                className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-md shadow-primary-600/20 transition-all"
+                className="w-full py-3 px-4 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-sm  transition-all"
               >
                 Go to My Appointments
               </button>

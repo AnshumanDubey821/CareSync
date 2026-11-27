@@ -4,7 +4,6 @@ import com.caresync.dto.AvailabilityRequest;
 import com.caresync.dto.RegisterRequest;
 import com.caresync.dto.UpdateDoctorProfileRequest;
 import com.caresync.model.entity.Doctor;
-import com.caresync.model.entity.User;
 import com.caresync.model.enums.Role;
 import com.caresync.repository.AppointmentRepository;
 import com.caresync.repository.DoctorAvailabilityRepository;
@@ -25,7 +24,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
 

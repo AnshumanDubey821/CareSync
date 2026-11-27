@@ -175,7 +175,7 @@ public class OAuth2AuthenticationIntegrationTests {
         String sub = "google-sub-deactivated";
         String email = "deactivated@caresync.com";
 
-        AuthResponse authResponse = authService.processOAuth2Login("GOOGLE", sub, email, "Deactivated User", true);
+        authService.processOAuth2Login("GOOGLE", sub, email, "Deactivated User", true);
         User user = userRepository.findByEmail(email).orElseThrow();
         user.setActive(false);
         userRepository.save(user);

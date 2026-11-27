@@ -92,8 +92,7 @@ const DoctorAvailabilityPage = () => {
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
         <div>
-          <span className="section-eyebrow">Consultation Hours</span>
-          <h1 className="text-2xl md:text-3xl font-extrabold text-navy-900 tracking-tight mt-0.5">
+          <h1 className="text-2xl md:text-3xl font-semibold text-slate-900 tracking-tight mt-0.5">
             Availability Schedule
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-1">
@@ -103,7 +102,7 @@ const DoctorAvailabilityPage = () => {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-md shadow-primary-600/20 transition-all flex items-center justify-center gap-2 shrink-0"
+          className="px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs sm:text-sm rounded-full shadow-sm  transition-all flex items-center justify-center gap-2 shrink-0"
         >
           <Plus className="w-4 h-4" />
           <span>Add Availability Slot</span>
@@ -114,9 +113,9 @@ const DoctorAvailabilityPage = () => {
       {isLoading ? (
         <div className="py-12 text-center text-slate-500 text-xs sm:text-sm animate-pulse">Loading schedule...</div>
       ) : availabilities.length === 0 ? (
-        <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-3xl bg-white space-y-3">
+        <div className="py-16 text-center border-2 border-dashed border-slate-200 rounded-lg bg-white space-y-3">
           <Clock className="w-12 h-12 text-slate-300 mx-auto" />
-          <h3 className="text-base font-bold text-navy-900">No Availability Slots Published</h3>
+          <h3 className="text-base font-bold text-slate-900">No Availability Slots Published</h3>
           <p className="text-xs text-slate-500 max-w-sm mx-auto">
             Click "Add Availability Slot" above to define your daily or weekly consultation hours.
           </p>
@@ -126,11 +125,11 @@ const DoctorAvailabilityPage = () => {
           {availabilities.map((avail) => (
             <div
               key={avail.id}
-              className="bg-white rounded-3xl border border-slate-200/90 p-6 shadow-card hover:shadow-card-hover hover:border-primary-200 transition-all space-y-4 flex flex-col justify-between"
+              className="bg-white rounded-lg border border-slate-200/90 p-6 shadow-card hover:shadow-sm hover:border-primary-200 transition-all space-y-4 flex flex-col justify-between"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="px-3 py-1 bg-ice-100 text-primary-700 border border-primary-200 text-xs font-extrabold rounded-full uppercase tracking-wider">
+                  <span className="px-3 py-1 bg-ice-100 text-primary-700 border border-primary-200 text-xs font-semibold rounded-full uppercase tracking-wider">
                     {avail.availableDate ? `Date: ${avail.availableDate}` : `Weekly: ${avail.dayOfWeek}`}
                   </span>
                   <button
@@ -143,7 +142,7 @@ const DoctorAvailabilityPage = () => {
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-navy-900 font-bold text-base">
+                  <div className="flex items-center gap-2 text-slate-900 font-bold text-base">
                     <Clock className="w-4 h-4 text-primary-600" />
                     <span>{avail.startTime} - {avail.endTime} IST</span>
                   </div>
@@ -165,9 +164,9 @@ const DoctorAvailabilityPage = () => {
       {/* Add Availability Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-navy-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-2xl border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-lg max-w-md w-full p-6 sm:p-8 space-y-6 shadow-sm border border-slate-200 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="text-lg font-bold text-navy-900">Add Availability Schedule</h3>
+              <h3 className="text-lg font-bold text-slate-900">Add Availability Schedule</h3>
               <button onClick={() => setIsModalOpen(false)} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
                 <X className="w-5 h-5" />
               </button>
@@ -180,7 +179,7 @@ const DoctorAvailabilityPage = () => {
                   type="button"
                   onClick={() => setAvailabilityType('DATE')}
                   className={`py-2 rounded-full transition-all ${
-                    availabilityType === 'DATE' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 hover:text-navy-900'
+                    availabilityType === 'DATE' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Specific Date
@@ -189,7 +188,7 @@ const DoctorAvailabilityPage = () => {
                   type="button"
                   onClick={() => setAvailabilityType('WEEKDAY')}
                   className={`py-2 rounded-full transition-all ${
-                    availabilityType === 'WEEKDAY' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 hover:text-navy-900'
+                    availabilityType === 'WEEKDAY' ? 'bg-primary-600 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   Recurring Weekday
@@ -198,7 +197,7 @@ const DoctorAvailabilityPage = () => {
 
               {availabilityType === 'DATE' ? (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold  text-slate-700 mb-1">
                     Available Date *
                   </label>
                   <input
@@ -207,18 +206,18 @@ const DoctorAvailabilityPage = () => {
                     min={new Date().toISOString().split('T')[0]}
                     value={availableDate}
                     onChange={(e) => setAvailableDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20"
                   />
                 </div>
               ) : (
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold  text-slate-700 mb-1">
                     Day of Week *
                   </label>
                   <select
                     value={dayOfWeek}
                     onChange={(e) => setDayOfWeek(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-600/20 font-medium"
                   >
                     <option value="MONDAY">Monday</option>
                     <option value="TUESDAY">Tuesday</option>
@@ -233,7 +232,7 @@ const DoctorAvailabilityPage = () => {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold  text-slate-700 mb-1">
                     Start Time *
                   </label>
                   <input
@@ -241,11 +240,11 @@ const DoctorAvailabilityPage = () => {
                     required
                     value={startTime}
                     onChange={(e) => setStartTime(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold  text-slate-700 mb-1">
                     End Time *
                   </label>
                   <input
@@ -253,19 +252,19 @@ const DoctorAvailabilityPage = () => {
                     required
                     value={endTime}
                     onChange={(e) => setEndTime(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm"
+                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                <label className="block text-xs font-semibold  text-slate-700 mb-1">
                   Slot Duration (Minutes)
                 </label>
                 <select
                   value={slotDurationMinutes}
                   onChange={(e) => setSlotDurationMinutes(e.target.value)}
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium"
+                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-sm font-medium"
                 >
                   <option value={15}>15 Minutes</option>
                   <option value={30}>30 Minutes</option>
@@ -285,7 +284,7 @@ const DoctorAvailabilityPage = () => {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-6 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-md shadow-primary-600/20 disabled:opacity-50"
+                  className="px-6 py-2.5 rounded-full bg-primary-600 hover:bg-primary-700 text-white font-bold text-xs shadow-sm  disabled:opacity-50"
                 >
                   {isSubmitting ? 'Saving...' : 'Save Availability'}
                 </button>

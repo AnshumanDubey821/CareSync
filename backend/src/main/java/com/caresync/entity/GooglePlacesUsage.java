@@ -35,6 +35,22 @@ public class GooglePlacesUsage {
     @Column(name = "request_count", nullable = false)
     private long requestCount;
 
+    @Column(name = "text_search_count", nullable = false)
+    @Builder.Default
+    private long textSearchCount = 0L;
+
+    @Column(name = "details_count", nullable = false)
+    @Builder.Default
+    private long detailsCount = 0L;
+
+    @Column(name = "photo_count", nullable = false)
+    @Builder.Default
+    private long photoCount = 0L;
+
+    @Column(name = "nearby_search_count", nullable = false)
+    @Builder.Default
+    private long nearbySearchCount = 0L;
+
     @Column(name = "warning_threshold", nullable = false)
     private long warningThreshold;
 
