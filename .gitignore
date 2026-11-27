@@ -6,7 +6,11 @@ build/
 
 # IDE & Editor Files
 .idea/
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+frontend/.vscode/*
+!frontend/.vscode/settings.json
 *.iml
 *.ipr
 *.iws
